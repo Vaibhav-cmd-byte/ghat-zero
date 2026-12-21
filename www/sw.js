@@ -8,5 +8,5 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(e.request.mode === 'navigate'
     ? fetch(e.request).then(r => keep(e.request, r)).catch(() => caches.match('./index.html'))
-    : caches.open(CACHE).then(c => c.match(e.request)).then(m => m || fetch(e.request).then(r => keep(e.request, r))));
+    : caches.open(CACHE).then(c => c.match(e.request)).then(m => m || fetch(e.request).then(r => keep(e.request, r)).catch(() => caches.match(e.request, { ignoreSearch: true }))));
 });
