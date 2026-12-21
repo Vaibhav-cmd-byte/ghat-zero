@@ -1,0 +1,15 @@
+{
+  "name": "ghat-zero",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Ghat Zero: offline battle royale for web and Android",
+  "scripts": { "vendor": "bash scripts/vendor.sh", "start": "npx --yes http-server www -c-1" },
+  "dependencies": {
+    "@capacitor/android": "6.2.0",
+    "@capacitor/cli": "6.2.0",
+    "@capacitor/core": "6.2.0",
+    "@fontsource/mukta": "^5.0.0",
+    "@fontsource/teko": "^5.0.0"
+  }
+}

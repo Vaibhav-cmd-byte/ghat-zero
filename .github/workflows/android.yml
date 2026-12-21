@@ -1,0 +1,82 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install --no-audit --no-fund
+      - run: bash scripts/vendor.sh
+      - name: Syntax check
+        run: for f in www/engine.js www/world.js www/bots.js www/game.js www/sw.js; do node --check "$f"; done
+      - name: Create Android project
+        run: |
+          npx cap add android
+          cp android-extra/MainActivity.java android/app/src/main/java/com/ghatzero/game/MainActivity.java
+          sed -i 's|android:name=".MainActivity"|android:name=".MainActivity" android:screenOrientation="sensorLandscape"|' android/app/src/main/AndroidManifest.xml
+          grep -q sensorLandscape android/app/src/main/AndroidManifest.xml
+          # vibration for hits; no other permissions beyond Capacitor's default
+          sed -i 's|</manifest>|    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-feature android:glEsVersion="0x00030000" android:required="true" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in android/app/src/main/res/mipmap-*; do
+            cp www/icons/icon-192.png "$d/ic_launcher.png"
+            cp www/icons/icon-192.png "$d/ic_launcher_round.png"
+            rm -f "$d/ic_launcher_foreground.png"
+          done
+          npx cap sync android
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  ghat {
+                      storeFile rootProject.file('../android-extra/ghatzero-debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+              buildTypes {
+                  debug { signingConfig signingConfigs.ghat }
+                  release { signingConfig signingConfigs.ghat }
+              }
+          }
+          GRADLE
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x gradlew
+          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon && break; echo "build attempt $i failed, retrying"; sleep $((i*60)); done
+          cp app/build/outputs/apk/debug/app-debug.apk ../GhatZero.apk
+          cd ..
+          # one fixed key for every build, so updates install over the old app
+          keytool -printcert -jarfile GhatZero.apk | grep -q "45:68:90:4E:8C:B3:55:B9" || { echo "APK signed with the wrong key"; exit 1; }
+          unzip -l GhatZero.apk | grep -E "assets/public/(kit|gun|bots|enemy-ai|game|index)|teko-latin-600" 
+          ls -la GhatZero.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GhatZero-apk
+          path: GhatZero.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Ghat Zero v1.0.${{ github.run_number }}
+          body: Download GhatZero.apk on your phone and open it to install. New versions install over the old one.
+          files: GhatZero.apk

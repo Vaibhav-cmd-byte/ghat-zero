@@ -1,0 +1,6 @@
+{
+  "appId": "com.ghatzero.game",
+  "appName": "Ghat Zero",
+  "webDir": "www",
+  "android": { "backgroundColor": "#2a1710" }
+}

@@ -1,0 +1,54 @@
+# Ghat Zero
+
+An offline first-person battle royale. Parachute onto a map that is half Varanasi (river ghats, bazaar, basti lanes) and half western town, loot, outlast smart bots and zombies, and be the last one standing. No internet, no accounts, no game engine: plain JavaScript and WebGL2.
+
+- **Web:** https://vaibhav-cmd-byte.github.io/ghat-zero/ (live once Pages is on, see below)
+- **Android:** `GhatZero.apk` in [Releases](https://github.com/Vaibhav-cmd-byte/ghat-zero/releases/latest)
+
+| Mode | Players | Zombies |
+|---|---|---|
+| Easy | 5 | 8 |
+| Medium | 10 | 16 |
+| Hard | 15 | 26 |
+| Waves | just you | endless |
+
+## Controls
+
+- **Phone:** left thumb moves (push up to sprint), right thumb looks. Buttons for fire, scope, reload, jump, crouch and heal. Tap the map to enlarge it.
+- **PC:** WASD, mouse to aim and fire, right button for the scope, R reload, Shift sprint, Space jump, C crouch, H heal, M map, B fire mode, Esc pause.
+
+If it runs slowly, set Settings > Graphics to Low.
+
+## Turn on the website (once)
+
+Settings > Pages > Source: **GitHub Actions**, then Actions > Deploy web game > Run workflow. On a free GitHub plan, Pages needs a public repository.
+
+## Run it locally
+
+```
+npm install
+npm run vendor
+npm start
+```
+
+## Files
+
+| File | What it does |
+|---|---|
+| `www/enemy-ai.js` | The bots' brain: senses, memory, decisions, aim |
+| `www/bots.js` | Bot bodies, zone, loot, match flow, minimap |
+| `www/game.js` | Player, rifle, zombies, input, sound, HUD |
+| `www/world.js` | Map layout, collision, pathfinding, character models |
+| `www/engine.js` | WebGL2 renderer and generated textures |
+| `www/kit.js`, `www/gun.js` | Baked map pieces and rifle model |
+
+Every push to `main` builds a new APK and redeploys the website.
+
+## Third-party assets
+
+- `kit.js` is baked from the building scripts of the "GTA India" Unreal project (`tools/blender/kit_*.py`). That project came without a licence file.
+- `gun.js` is converted from a supplied rifle model whose files mention CGTrader.
+
+Check that you have the right to redistribute both before making this repository or the game public.
+
+The signing key in `android-extra` is a throwaway key for direct APK installs. Use a new private key for the Play Store.
