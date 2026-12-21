@@ -126,9 +126,9 @@ void main(){int k=gl_VertexID/6,c=gl_VertexID%6;vec2 q=c==0?vec2(-1,0):c==1||c==
  vP=p;vH=q.y;vC=aC.rgb;gl_Position=uVP*vec4(p,1.);}`,
 LIT+`in vec3 vP;in vec3 vC;in float vH;out vec4 o;void main(){vec3 N=normalize(vec3(uSun.x*.35,1.,uSun.z*.35));float s=shadow(vP,vec3(0.,1.,0.));vec3 v=normalize(vP-uCam);vec3 al=vC*mix(.35,1.15,vH);
  vec3 c=al*(uSunC*s*(.62+.9*pow(max(dot(v,uSun),0.),4.))+vec3(.40,.40,.42)*mix(.35,1.,vH));for(int i=0;i<4;i++){vec3 L=uLP[i].xyz-vP;float r=length(L);c+=uLC[i]*al*.6*pow(clamp(1.-r/max(uLP[i].w,.01),0.,1.),2.)/(r*r+.5);}o=vec4(fogIt(c,vP),1.);}`];
-S.zone=[`uniform mat4 uVP;uniform vec4 uZ;out vec3 vP;out vec2 vU;void main(){int i=gl_VertexID/2,j=gl_VertexID%2;float a=float(i)/96.*6.28318;vP=vec3(uZ.x+cos(a)*uZ.z,uZ.w>.5?uZ.w-10.+float(j)*13.:float(j)*75.-15.,uZ.y+sin(a)*uZ.z);vU=vec2(a*uZ.z,vP.y);gl_Position=uVP*vec4(vP,1.);}`,
-`uniform vec3 uCam;uniform float uT;uniform vec4 uZ;uniform sampler2DArray uTB;in vec3 vP;in vec2 vU;out vec4 o;void main(){if(uZ.w>.5){float h=(vP.y-(uZ.w-10.))/13.;float g=pow(1.-h,1.8)*.16*smoothstep(1.5,5.,length(vP-uCam))*(.8+.2*sin(uT*3.+vP.y*2.));o=vec4(vec3(2.4,1.45,.35)*g,g*.25);return;}float n=texture(uTB,vec3(vU*.045+vec2(uT*.012,-uT*.03),13.)).r,m=texture(uTB,vec3(vU*.13+vec2(-uT*.02,-uT*.05),13.)).g;float d=length(vP-uCam);
- float a=smoothstep(.42,.75,n*.6+m*.4)*.55+.13;a*=smoothstep(60.,5.,vP.y)*smoothstep(.5,7.,d)*mix(1.,.3,smoothstep(25.,120.,d));vec3 c=mix(vec3(.75,.05,.12),vec3(1.7,.32,.16),smoothstep(.5,.8,m));o=vec4(c*a,a*.72);}`];
+S.zone=[`uniform mat4 uVP;uniform vec4 uZ;out vec3 vP;out vec2 vU;void main(){int i=gl_VertexID/2,j=gl_VertexID%2;float a=float(i)/96.*6.28318;vP=vec3(uZ.x+cos(a)*uZ.z,uZ.w>.5?uZ.w-10.+float(j)*(uZ.z<.8?26.:13.):float(j)*75.-15.,uZ.y+sin(a)*uZ.z);vU=vec2(a*uZ.z,vP.y);gl_Position=uVP*vec4(vP,1.);}`,
+`uniform vec3 uCam;uniform float uT;uniform vec4 uZ;uniform sampler2DArray uTB;in vec3 vP;in vec2 vU;out vec4 o;void main(){if(uZ.w>.5){float h=(vP.y-(uZ.w-10.))/(uZ.z<.8?26.:13.);float g=pow(1.-h,1.8)*(uZ.z<.8?.5:.16)*smoothstep(1.5,5.,length(vP-uCam))*(.8+.2*sin(uT*3.+vP.y*2.));o=vec4(vec3(2.4,1.45,.35)*g,g*.25);return;}float n=texture(uTB,vec3(vU*.045+vec2(uT*.012,-uT*.03),13.)).r,m=texture(uTB,vec3(vU*.13+vec2(-uT*.02,-uT*.05),13.)).g;float d=length(vP-uCam);
+ float a=smoothstep(.42,.75,n*.6+m*.4)*.55+.13;if(uZ.w<-.5)a*=smoothstep(7.,1.,vP.y)*smoothstep(26.,9.,d);a*=smoothstep(60.,5.,vP.y)*smoothstep(.5,7.,d)*mix(1.,.3,smoothstep(25.,120.,d));vec3 c=mix(vec3(.75,.05,.12),vec3(1.7,.32,.16),smoothstep(.5,.8,m));o=vec4(c*a,a*.72);}`];
 S.part=[`layout(location=0)in vec4 aP;layout(location=1)in vec4 aC;layout(location=2)in vec4 aD;uniform mat4 uVP;uniform vec3 uR,uU,uCam;out vec2 vQ;out vec4 vC;flat out vec2 vK;out vec3 vW;
 void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vQ=q;vC=aC;vK=vec2(floor(aD.w),fract(aD.w)*6.2832);vec3 p=aP.xyz;float L=length(aD.xyz);
  if(L>.001){vec3 d=aD.xyz/L,s=normalize(cross(d,uCam-p));p+=d*q.y*L+s*q.x*aP.w;}
@@ -354,8 +354,8 @@ function renderFrame(f){const q=E.q,r=E.rt,c=E.cam=f.cam;E.tris=0;
   gl.bindVertexArray(E.nov);u=use('water');lightUniforms(u);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   gl.depthFunc(gl.LEQUAL);u=use('sky');lightUniforms(u);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-4);u=use('decal');lightUniforms(u);drawQuads(E.dec);gl.disable(gl.POLYGON_OFFSET_FILL);
-  if(f.zone){gl.bindVertexArray(E.nov);u=use('zone');lightUniforms(u);gl.uniform4f(u.uZ,f.zone.x,f.zone.z,Math.max(f.zone.radius,.1),0);gl.drawArrays(gl.TRIANGLE_STRIP,0,194)}
-  if(f.banks&&f.banks.length){gl.bindVertexArray(E.nov);u=use('zone');lightUniforms(u);for(const b of f.banks){gl.uniform4f(u.uZ,b.x,b.z,1.25,b.y+10);gl.drawArrays(gl.TRIANGLE_STRIP,0,194)}}
+  if(f.zone){gl.bindVertexArray(E.nov);u=use('zone');lightUniforms(u);gl.uniform4f(u.uZ,f.zone.x,f.zone.z,Math.max(f.zone.radius,.1),f.zone.low?-1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,194)}
+  if(f.banks&&f.banks.length){gl.bindVertexArray(E.nov);u=use('zone');lightUniforms(u);for(const b of f.banks){gl.uniform4f(u.uZ,b.x,b.z,b.crown?.42:1.25,b.y+10);gl.drawArrays(gl.TRIANGLE_STRIP,0,194)}}
   u=use('part');lightUniforms(u);gl.uniform3fv(u.uR,c.R[0]);gl.uniform3fv(u.uU,c.R[1]);drawQuads(E.parts);
   if(E.flash.n&&f.gun){gl.depthRange(0,.02);gl.uniformMatrix4fv(u.uVP,false,f.gun.vp);gl.disable(gl.DEPTH_TEST);drawQuads(E.flash);gl.enable(gl.DEPTH_TEST);gl.depthRange(.05,1)}
   gl.depthMask(true);gl.disable(gl.BLEND);gl.depthRange(0,1);

@@ -12,6 +12,17 @@ An offline first-person battle royale. Parachute onto a map that is half Varanas
 | Hard | 15 | 20 |
 | Waves | just you | endless |
 
+
+## Aura Hunt (the main mode)
+
+The stronger your aura, the more they hunt you. 8 players, 3 minutes, small arena.
+
+- Kills give you Aura. Killing a player takes everything they are carrying.
+- Carrying Aura makes you glow: faster and stronger, but easier to see and easier to hurt.
+- The brightest player wears the crown. Past 90 Aura everyone, zombies too, goes after them.
+- Stand in a gold light to bank it. Go down first and you lose what you carried.
+- Aura counts double in the last 30 seconds. Most banked wins.
+
 ## Controls
 
 - **Phone:** left thumb moves (push up to sprint), right thumb looks. Buttons for fire, scope, reload, jump, crouch and heal. Tap the map to enlarge it.
