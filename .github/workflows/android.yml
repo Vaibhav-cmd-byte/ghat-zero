@@ -68,10 +68,6 @@ jobs:
           keytool -printcert -jarfile GhatZero.apk | grep -q "45:68:90:4E:8C:B3:55:B9" || { echo "APK signed with the wrong key"; exit 1; }
           unzip -l GhatZero.apk | grep -E "assets/public/(kit|gun|bots|enemy-ai|game|index)|teko-latin-600" 
           ls -la GhatZero.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GhatZero-apk
-          path: GhatZero.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
