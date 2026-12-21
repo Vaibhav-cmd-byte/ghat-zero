@@ -23,7 +23,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: bash scripts/vendor.sh
       - name: Syntax check
-        run: for f in www/engine.js www/world.js www/bots.js www/game.js www/sw.js; do node --check "$f"; done
+        run: for f in www/engine.js www/world.js www/bots.js www/help.js www/game.js www/sw.js; do node --check "$f"; done
       - name: Create Android project
         run: |
           npx cap add android

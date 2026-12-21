@@ -9,7 +9,7 @@ An offline first-person battle royale. Parachute onto a map that is half Varanas
 |---|---|---|
 | Easy | 5 | 8 |
 | Medium | 10 | 16 |
-| Hard | 15 | 26 |
+| Hard | 15 | 20 |
 | Waves | just you | endless |
 
 ## Controls
@@ -17,7 +17,11 @@ An offline first-person battle royale. Parachute onto a map that is half Varanas
 - **Phone:** left thumb moves (push up to sprint), right thumb looks. Buttons for fire, scope, reload, jump, crouch and heal. Tap the map to enlarge it.
 - **PC:** WASD, mouse to aim and fire, right button for the scope, R reload, Shift sprint, Space jump, C crouch, H heal, M map, B fire mode, Esc pause.
 
-If it runs slowly, set Settings > Graphics to Low.
+Settings > **Speed test** flies through the heaviest scene (15 players, 20 zombies) for 20 seconds and reports the FPS. Graphics on Auto drops effects first and resolution last.
+
+## Aura
+
+Kills earn Aura. Stand in a gold light to bank it. Die and you lose what you were carrying. Banked Aura is saved on the device and unlocks gun skins.
 
 ## Turn on the website (once)
 
@@ -36,6 +40,8 @@ npm start
 | File | What it does |
 |---|---|
 | `www/enemy-ai.js` | The bots' brain: senses, memory, decisions, aim |
+| `www/help.js` | Enemy markers, aim help, tips, Aura, auto quality, speed test |
+| `tests/stress.js` | In-page stress tests: loot, zone, player types, edge cases |
 | `www/bots.js` | Bot bodies, zone, loot, match flow, minimap |
 | `www/game.js` | Player, rifle, zombies, input, sound, HUD |
 | `www/world.js` | Map layout, collision, pathfinding, character models |

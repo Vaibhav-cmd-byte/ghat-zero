@@ -44,19 +44,40 @@ h1,h2,b,.num{font-family:Teko,"Arial Narrow",sans-serif;font-weight:600;line-hei
 #map{position:fixed;display:none;right:calc(18px + var(--sr));top:calc(74px + var(--st));width:150px;height:150px;border:2px solid #fbf1dfb0;border-radius:4px;background:#3d2c20}.playing.br #map{display:block}.br #feed{top:calc(238px + var(--st))}
 .playing.br.mapbig #map{width:min(80vh,86vw);height:min(80vh,86vw);right:50%;top:50%;transform:translate(50%,-50%);z-index:3}
 .touch #map{width:104px;height:104px;left:calc(22px + var(--sl));right:auto;top:calc(76px + var(--st));touch-action:none}.touch.br #feed{left:50%;right:auto;transform:translateX(-50%);top:calc(14px + var(--st));text-align:center}
-#touch #med{left:calc(166px + var(--sl));bottom:calc(14px + var(--sb));width:auto;min-width:74px;height:44px;border-radius:22px;padding:0 14px}body:not(.br) #med{display:none}.touch.playing.br.mapbig #map{left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:min(84vh,88vw);height:min(84vh,88vw)}@media(orientation:portrait){#touch #med{left:calc(22px + var(--sl));bottom:calc(138px + var(--sb))}.touch.br #feed{left:calc(140px + var(--sl));transform:none;text-align:left;top:calc(76px + var(--st))}}#medN{color:var(--sun)}
+#touch #med{left:calc(166px + var(--sl));bottom:calc(14px + var(--sb));width:auto;min-width:74px;height:44px;border-radius:22px;padding:0 14px}body:not(.br) #med{display:none}.touch.playing.br.mapbig #map{left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:min(84vh,88vw);height:min(84vh,88vw)}@media(orientation:portrait){#touch #fire2{bottom:calc(136px*var(--b,1) + var(--sb))!important}#touch #med{left:calc(22px + var(--sl));bottom:calc(138px + var(--sb))}.touch.br #feed{left:calc(140px + var(--sl));transform:none;text-align:left;top:calc(76px + var(--st))}}#medN{color:var(--sun)}
+
+#touch button{--s:62px;position:fixed;width:calc(var(--s)*var(--b,1));height:calc(var(--s)*var(--b,1));border-radius:50%;border:2.5px solid #fff;background:#120a06c2;color:#fff;opacity:var(--o,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;box-shadow:0 2px 10px #0008;touch-action:none;font:700 11.500px/1 Mukta,sans-serif}
+#touch svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#touch button:active{background:#fff;color:#2a1710}#touch button.on{background:#fff;color:#2a1710}
+#touch #fire{--s:92px;right:calc(26px + var(--sr));bottom:calc(76px*var(--b,1) + var(--sb));background:#d92d18e6}#touch #fire2{--s:66px;left:calc(20px + var(--sl));bottom:calc(104px*var(--b,1) + var(--sb));background:#d92d18c9}.noleft #touch #fire2{display:none}
+#touch #ads{--s:72px;right:calc(26px + 104px*var(--b,1) + var(--sr));bottom:calc(98px*var(--b,1) + var(--sb))}#touch #rel{right:calc(26px + 92px*var(--b,1) + var(--sr));bottom:calc(20px*var(--b,1) + var(--sb))}
+#touch #jump{right:calc(26px + var(--sr));bottom:calc(182px*var(--b,1) + var(--sb))}#touch #duck{right:calc(26px + 76px*var(--b,1) + var(--sr));bottom:calc(182px*var(--b,1) + var(--sb))}
+#touch #med{--s:56px;left:calc(172px + var(--sl));right:auto;bottom:calc(14px + var(--sb));background:#1d6b3ae0;flex-direction:row;gap:3px;min-width:0}#touch #med svg{width:36%;height:36%}#touch #med b{font:600 22px/1 Teko,sans-serif;color:#fff;padding-top:3px}#touch #med.off{background:#120a0699;opacity:.45}
+#touch .hot{animation:hot .8s infinite alternate}@keyframes hot{to{background:#ffb52e;color:#2a1710;transform:scale(1.08)}}
+.touch #cross i{background:#fff;box-shadow:0 0 3px #000}
+#marks div{position:absolute;left:0;top:0;width:0}#marks div b{position:absolute;bottom:17px;left:-60px;width:120px;text-align:center;font:600 17px/1 Teko,"Arial Narrow",sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;white-space:nowrap}#marks div u{position:absolute;left:-19px;bottom:11px;width:38px;height:4px;background:#000a}#marks div s{display:block;height:100%;background:#ff8a4c;transform-origin:left}#marks div i{position:absolute;left:-6px;top:-11px;border:6px solid transparent;border-top:9px solid #ff7a3c;border-bottom:0;filter:drop-shadow(0 1px 1px #000)}#marks .zed b,#marks .zed u{display:none}#marks .zed i{border-top-color:#8fe05c}
+#near{left:50%;top:calc(58px + var(--st));transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#120a06b8;padding:4px 14px 4px 8px;border-radius:20px;font-size:14px;white-space:nowrap}#nearA{width:22px;height:22px;fill:#ff8a4c}
+#aur{left:50%;top:calc(14px + var(--st));transform:translateX(-50%);background:#120a06b8;border-radius:20px;padding:5px 16px 3px;font:600 23px/1.15 Teko,"Arial Narrow",sans-serif;color:#ffd069;white-space:nowrap}#aur small{font:500 13px/1 Mukta,sans-serif;color:var(--dim);margin-left:8px}
+#tip{left:50%;bottom:calc(92px + var(--sb));transform:translateX(-50%);max-width:min(420px,52vw);text-align:center;background:#120a06cc;padding:9px 16px;border-radius:6px;font-size:15px;line-height:1.35;opacity:0;transition:opacity .25s}#tip.on{opacity:1}
+#wave{background:#120a0690;border-radius:6px;padding:6px 12px 3px;margin:-6px 0 0 -12px}.touch #map{top:calc(82px + var(--st))}
+#fps{left:calc(22px + var(--sl));top:calc(64px + var(--st));font-size:13px;color:#fff}.touch #fps{left:calc(134px + var(--sl));top:calc(78px + var(--st))}
+#benchT{display:none;position:fixed;left:0;right:0;top:12%;text-align:center;font:600 34px/1 Teko,sans-serif;text-shadow:0 1px 4px #000}.bench #benchT{display:block}.bench #hud,.bench #touch,.bench #map{display:none!important}
+.touch.br #feed{left:calc(134px + var(--sl))!important;transform:none!important;text-align:left;top:calc(98px + var(--st))!important}
+@media(orientation:portrait){#touch #fire2{bottom:calc(136px*var(--b,1) + var(--sb))!important}#touch #med{left:calc(20px + var(--sl));bottom:calc(210px*var(--b,1) + var(--sb))}#aur{top:calc(72px + var(--st));left:auto;right:calc(18px + var(--sr));transform:none}#near{top:calc(118px + var(--st));left:auto;right:calc(18px + var(--sr));transform:none}#tip{bottom:auto;top:32%;max-width:80vw}}
+#skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}#skins button{display:grid;grid-template-columns:34px 1fr;gap:0 12px;align-items:center;text-align:left;min-height:62px;padding:8px 12px;border:2px solid #fbf1df55;border-radius:4px;background:#200f0880;color:var(--dim);font:14px/1.2 Mukta,sans-serif;cursor:pointer}#skins i{grid-row:1/3;width:34px;height:34px;border-radius:50%;border:2px solid #fff8}#skins b{font-size:22px;color:var(--ink)}#skins button:disabled{opacity:.5;cursor:default}#skins [aria-pressed=true]{border-color:var(--sun)}
+#aura,#benchR{background:#200f08e6;justify-content:center}@media(max-height:480px){#aura,#benchR{justify-content:flex-start}}
 </style>
 <div id="hud">
-  <div id="wave"><b><span id="wvL">Wave </span><span id="wv">1</span></b><small id="lf"></small></div>
+  <div id="wave"><b><span id="wvL">Wave </span><span id="wv">1</span><span id="wvR"></span></b><small id="lf"></small></div>
   <div id="pts"><b id="sc">0</b><small id="scL">score</small></div>
   <div id="life"><b id="hp">100</b><i id="arm"><span id="arb"></span></i><i><span id="hpb"></span></i></div>
   <div id="ammo"><b id="mag">30</b> <span id="res">150</span><small><span id="mode" style="font:inherit">Auto</span> · M416 <span id="mk" style="font:inherit"></span></small></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hit"><i></i><i></i><i></i><i></i></div>
-  <div id="dirs"></div><div id="marks"></div><div id="feed"></div><div id="prog" hidden><small>Healing</small><i><span id="progB"></span></i></div><div id="msg"><b id="msgA"></b><span id="msgB"></span></div>
+  <div id="dirs"></div><div id="marks"></div><div id="feed"></div><div id="aur">Aura <span id="auC">0</span><small>banked <span id="auT">0</span></small></div><div id="near" hidden><svg id="nearA" viewBox="0 0 24 24"><path d="M12 2l7 19-7-4.500L5 21z"/></svg><span id="nearT"></span></div><div id="tip" role="status"></div><div id="fps" hidden></div><div id="prog" hidden><small id="progL">Healing</small><i><span id="progB"></span></i></div><div id="msg"><b id="msgA"></b><span id="msgB"></span></div>
 </div>
 <canvas id="map"></canvas>
+<div id="benchT"></div>
 <button id="pz" aria-label="Pause"></button>
-<div id="touch"><div id="stick"><div id="knob"></div></div><button id="fire">Fire</button><button id="ads">Scope</button><button id="rel">Reload</button><button id="jump">Jump</button><button id="duck">Crouch</button><button id="med">Heal <span id="medN">0</span></button></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><button id="fire2" aria-label="Fire, left side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.2 2.4 3 5 3 8v6H9v-6c0-3 .8-5.600 3-8zM9 18h6v3H9z" fill="currentColor" stroke="none"/></svg></button><button id="fire" aria-label="Fire"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.2 2.4 3 5 3 8v6H9v-6c0-3 .8-5.600 3-8zM9 18h6v3H9z" fill="currentColor" stroke="none"/></svg></button><button id="ads" aria-label="Scope"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg><span>Scope</span></button><button id="rel" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 9A8 8 0 1 0 20 13M20 4v5h-5"/></svg><span>Reload</span></button><button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l7-7 7 7M5 19l7-7 7 7"/></svg><span>Jump</span></button><button id="duck" aria-label="Crouch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7l7 7 7-7M5 20h14"/></svg><span>Crouch</span></button><button id="med" aria-label="Heal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke-width="4"/></svg><b id="medN">0</b></button></div>
 <style>
 .panel{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(24px + var(--st)) calc(28px + var(--sr)) calc(28px + var(--sb)) calc(28px + var(--sl));background:linear-gradient(0deg,#200f08e6,#200f0866 45%,#200f0800 75%)}
 .panel>*{flex:none;width:100%;max-width:1180px;margin-inline:auto}
@@ -69,7 +90,7 @@ h1,h2,b,.num{font-family:Teko,"Arial Narrow",sans-serif;font-weight:600;line-hei
 #pause,#settings,#over{background:#200f08d9;justify-content:center}.panel h2{font-size:clamp(56px,11vw,110px)}
 #settings>*{max-width:560px}#settings label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 54px;gap:14px;align-items:center;min-height:48px;font-size:17px}#settings label output{text-align:right;color:var(--dim);font-size:15px}
 input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=checkbox]{accent-color:var(--red);width:24px;height:24px}select{font:16px Mukta,sans-serif;min-height:42px;background:var(--ink);color:#2a1710;border:0;border-radius:3px;padding:0 10px;width:100%}
-#stats{display:grid;grid-template-columns:repeat(5,minmax(0,auto));justify-content:start;gap:10px 40px;margin-top:22px}#stats b{font-size:52px;display:block}#stats span{font-size:15px;color:var(--dim)}@media(max-width:600px){#stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#stats b{font-size:40px}.panel{padding-inline:20px}}
+.st{display:grid;grid-template-columns:repeat(5,minmax(0,auto));justify-content:start;gap:10px 40px;margin-top:22px}.st b{font-size:52px;display:block}.st span{font-size:15px;color:var(--dim)}@media(max-width:600px){.st{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.st b{font-size:40px}.panel{padding-inline:20px}}
 #load{position:fixed;inset:0;background:linear-gradient(#e8a263,#c4683a 52%,#5d2d1c 52.2%,#2a1710);display:flex;flex-direction:column;justify-content:flex-end;padding:32px;transition:opacity .6s}.ready #load{opacity:0;pointer-events:none}#load h1{font-size:clamp(84px,19vw,230px);line-height:.76}#load p{margin:18px 0 10px}#load i{display:block;height:4px;background:#0005;max-width:420px}#ldb{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .3s}
 @media(max-height:480px){#menu h1{font-size:88px}#menu p{font-size:15px;margin-top:8px}.keys{margin-top:12px;font-size:14px}.row{margin-top:14px}.panel{padding-block:16px}.btn{min-height:46px;font-size:23px}.panel h2{font-size:52px}#pause,#settings,#over{justify-content:flex-start}}
 </style>
@@ -77,28 +98,36 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
   <h1>Ghat Zero</h1>
   <p><span>Drop between the ghats of Varanasi and a dusty western town. Loot, hide, outlast the bots and the infected. Last one standing wins.</span></p>
   <div class="row modes" role="group" aria-label="Mode"><button data-mode="easy"><b>Easy</b>5 players</button><button data-mode="medium"><b>Medium</b>10 players</button><button data-mode="hard"><b>Hard</b>15 players</button><button data-mode="waves"><b>Waves</b>zombies only</button></div>
-  <div class="row"><button class="btn" id="play">Play</button><button class="btn alt" data-set="menu">Settings</button><span id="bestM"></span></div>
+  <div class="row"><button class="btn" id="play">Play</button><button class="btn alt" data-set="menu">Settings</button><button class="btn alt" id="auraB">Aura <span id="auM">0</span></button><span id="bestM"></span></div>
   <div class="keys desk"><span><b>WASD</b>move</span><span><b>Mouse</b>aim and fire</span><span><b>Right button</b>scope</span><span><b>R</b>reload</span><span><b>Shift</b>sprint</span><span><b>Space</b>jump</span><span><b>C</b>crouch</span><span><b>H</b>heal</span><span><b>M</b>map</span><span><b>B</b>fire mode</span></div>
   <div class="keys mob"><span><b>Left thumb</b>move, push up to sprint</span><span><b>Right thumb</b>look</span><span>Best held sideways</span></div>
 </section>
 <section class="panel" id="pause" hidden><h2>Paused</h2><div class="row"><button class="btn" id="resume">Resume</button><button class="btn alt" data-set="pause">Settings</button><button class="btn alt" id="quit">Quit to menu</button></div></section>
 <section class="panel" id="settings" hidden><h2>Settings</h2>
   <label>Graphics<select id="quality"></select><output></output></label>
+  <label>Enemy help<select id="help"><option value="auto">By mode (Easy gets most)</option><option value="2">Full</option><option value="1">Some</option><option value="0">Off</option></select><output></output></label>
+  <label class="mob">Button size<input type="range" id="bsize" min=".8" max="1.35" step=".05"><output id="bsizeO"></output></label>
+  <label class="mob">Button visibility<input type="range" id="bshow" min=".35" max="1" step=".05"><output id="bshowO"></output></label>
+  <label class="mob">Left fire button<input type="checkbox" id="leftX"></label>
   <label>Aim sensitivity<input type="range" id="sens" min=".2" max="3" step=".05"><output id="sensO"></output></label>
   <label>Field of view<input type="range" id="fov" min="55" max="95" step="1"><output id="fovO"></output></label>
   <label>Brightness<input type="range" id="gamma" min=".7" max="1.5" step=".05"><output id="gammaO"></output></label>
   <label>Volume<input type="range" id="vol" min="0" max="1" step=".05"><output id="volO"></output></label>
   <label class="mob">Auto fire on target<input type="checkbox" id="auto"></label>
   <label class="mob">Aim assist<input type="checkbox" id="assist"></label>
+  <label>Show FPS<input type="checkbox" id="fpsX"></label>
   <label>Invert look<input type="checkbox" id="invert"></label>
-  <div class="row"><button class="btn" id="done">Done</button></div></section>
-<section class="panel" id="over" hidden><h2 id="oT">The ghat fell</h2><div id="stats"><div><b id="oWave">0</b><span id="oWaveL">wave</span></div><div><b id="oScore">0</b><span>score</span></div><div><b id="oKills">0</b><span>kills</span></div><div><b id="oHead">0</b><span>headshots</span></div><div><b id="oAcc">0</b><span>accuracy</span></div></div><p id="oBest" style="color:var(--sun);margin-top:16px"></p><div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" data-set="over">Settings</button></div></section>
+  <div class="row"><button class="btn" id="done">Done</button><button class="btn alt" id="benchB">Speed test (20 s)</button></div></section>
+<section class="panel" id="aura" hidden><h2>Aura <span id="auTot">0</span></h2><p>Kill to earn it. Stand in a gold light to bank it. Die and you lose what you were carrying. Banked Aura unlocks gun skins and is never spent.</p><div id="skins"></div><div class="row"><button class="btn" id="auraX">Back</button></div></section>
+<section class="panel" id="benchR" hidden><h2>Speed test</h2><div class="st"><div><b id="bAvg">0</b><span>average FPS</span></div><div><b id="bLow">0</b><span>slowest moments</span></div><div><b id="bRes">0</b><span>resolution</span></div></div><p id="bV" style="margin-top:14px"></p><div class="row"><button class="btn" id="benchOk">Back</button></div></section>
+<section class="panel" id="over" hidden><h2 id="oT">The ghat fell</h2><div class="st"><div><b id="oWave">0</b><span id="oWaveL">wave</span></div><div><b id="oScore">0</b><span>score</span></div><div><b id="oKills">0</b><span>kills</span></div><div><b id="oHead">0</b><span>headshots</span></div><div><b id="oAcc">0</b><span>accuracy</span></div></div><p id="oAura" style="margin-top:16px;font-size:18px"></p><p id="oBest" style="color:var(--sun);margin-top:4px"></p><div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" data-set="over">Settings</button></div></section>
 <div id="load"><h1>Ghat Zero</h1><p id="ld">Loading</p><i><span id="ldb"></span></i></div>
 <script src="kit.js"></script>
 <script src="gun.js"></script>
 <script src="engine.js"></script>
 <script src="world.js"></script>
 <script src="bots.js"></script>
+<script src="help.js"></script>
 <script type="module">import*as AI from"./enemy-ai.js";window.AI=AI;dispatchEvent(new Event("ai"))</script>
 <script src="game.js"></script>
 <script>if("serviceWorker"in navigator&&!window.Capacitor&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
