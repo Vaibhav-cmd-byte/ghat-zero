@@ -12,7 +12,7 @@ const foes=()=>bots.length?bots.concat(zs):zs.slice();
 let spotN=0;
 function spotTick(dt){const H=helpLv(),c=camF;if(!c)return;spotN++;const L=foes();for(let i=0;i<L.length;i++){const z=L[i];if(z.dead){z.spot=0;z.vis=false;continue}z.spot=Math.max(0,(z.spot||0)-dt);
     if((spotN+i)%7===0||z.vis===undefined){const h=z.head||[z.x,z.y+1.5,z.z],[a,d]=angTo(h,c);z.d=d;z.vis=d<110&&a<1.15&&(clearLine(c.pos[0],c.pos[1],c.pos[2],h[0],h[1],h[2])||clearLine(c.pos[0],c.pos[1],c.pos[2],z.x,z.y+.9,z.z));
-      if(z.vis){const near=z.brain?(H===2?85:60):(H===2?38:0),aimed=a<(gun.ads>.5?.05:.13);if(H===2&&d<near||H===1&&d<near&&(aimed||z.cmd&&z.cmd.fire))z.spot=H===2?.5:1.6}}
+      if(z.vis){const near=z.brain?(H===2?85:60):(H===2?38:0),aimed=a<(gun.ads>.5?.05:.13);if(z.net)z.spot=.4;else if(H===2&&d<near||H===1&&d<near&&(aimed||z.cmd&&z.cmd.fire))z.spot=H===2?.5:1.6}}
     // rim light: warm for players, sick green for zombies, stronger while spotted
     const k=(H===2?.95:H===1?.6:.26)+(z.spot>0?.35:0),r=z.rim||(z.rim=new Float32Array(4));if(z.brain&&isHunt()&&z.carry>=20)r.set([2.4,1.5,.35,.7+.9*glow(z.carry)]);else if(z.brain)r.set([1.5,.62,.25,k]);else r.set([.55,1.35,.42,k*.9])}}
 function marksTick(){const K=$('marks'),H=helpLv();let n=0;const used=[];if(BR()&&G.state==='play'&&!gone()&&H>0&&!mapBig)for(const z of foes().sort((a,b)=>(a.d||999)-(b.d||999))){if(z.dead||!(z.spot>0)||!z.vis||(isHunt()&&z===hunt.lead))continue;const m=camF.vp,h=z.head||[z.x,z.y+1.6,z.z],p=[h[0],h[1]+.36,h[2]],w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.5)continue;const q=M4.pt(m,p),X=(q[0]/w*.5+.5)*innerWidth,Y=(.5-q[1]/w*.5)*innerHeight;if(X<0||X>innerWidth||Y<0||Y>innerHeight)continue;
@@ -29,8 +29,8 @@ const fatShot=()=>TOUCH?[.015,.05,.10][helpLv()]:[0,.015,.04][helpLv()];
 let tips=[],tipT=0,tipSeen=store.get('tips',{});
 function tip(k,t,max=2){if(helpLv()<1||(tipSeen[k]||0)>=max||tips.some(q=>q[0]===k))return;tips.push([k,t])}
 function tipTick(dt){tipT-=dt;const e=$('tip');if(tipT<=0){if(tips.length&&G.state==='play'&&!gone()&&msgT<=0){const[k,t]=tips.shift();tipSeen[k]=(tipSeen[k]||0)+1;store.set('tips',tipSeen);e.textContent=t;e.className='on';tipT=4.2}else if(e.className){e.className='';tipT=.6}}
-  if(!BR()||G.state!=='play'||gone()||helpLv()<1)return;const T=TOUCH;if(!isHunt())tip('move',T?'Left thumb moves. Push it all the way up to sprint.':'WASD to move, Shift to sprint.');if(!isHunt()&&helpLv()===2)tip('mark','Players you can see get a name tag and an orange glow. Zombies glow green.');if(!isHunt())tip('zone','White ring on the map: get inside it before the red zone closes.');
-  if(gun.mag+gun.res<30)tip('ammo','Low on ammo. Yellow squares on the map are ammo boxes.',3);if(pl.hp<55&&pl.meds>0)tip('heal',T?'Tap the plus button to heal.':'Press H to heal.',3);if(!isHunt()&&au.carry>=40)tip('bank','You are carrying Aura. Stand in a gold light to bank it, or you lose it when you die.',3)}
+  if(!BR()||G.state!=='play'||gone()||helpLv()<1)return;const T=TOUCH;if(!isHunt())tip('move',T?'Left thumb moves. Push it all the way up to sprint.':'WASD to move, Shift to sprint.');if(!isHunt()&&helpLv()===2)tip('mark','Players you can see get a name tag and an orange glow. Zombies glow green.');if(!isHunt()&&!isNet())tip('zone','White ring on the map: get inside it before the red zone closes.');
+  if(gun.mag+gun.res<30&&!isNet())tip('ammo','Low on ammo. Yellow squares on the map are ammo boxes.',3);if(pl.hp<55&&pl.meds>0)tip('heal',T?'Tap the plus button to heal.':'Press H to heal.',3);if(!isHunt()&&au.carry>=40)tip('bank','You are carrying Aura. Stand in a gold light to bank it, or you lose it when you die.',3)}
 
 // ---- Aura: earn by killing, bank it to keep it, die and lose what you carry
 const GUNSKIN=[['Factory',0,[1,1,1]],['Desert',150,[1.75,1.35,.85]],['River blue',400,[.65,1.05,1.75]],['Saffron',800,[2.3,1.05,.35]],['Sindoor',1400,[2.3,.42,.32]],['Gold',2500,[3.2,2.3,.85]]];

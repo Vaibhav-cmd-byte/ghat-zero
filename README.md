@@ -1,6 +1,6 @@
 # Ghat Zero
 
-An offline first-person battle royale. Parachute onto a map that is half Varanasi (river ghats, bazaar, basti lanes) and half western town, loot, outlast smart bots and zombies, and be the last one standing. No internet, no accounts, no game engine: plain JavaScript and WebGL2.
+A first-person battle royale you can play fully offline, or with friends over the internet. Parachute onto a map that is half Varanasi (river ghats, bazaar, basti lanes) and half western town, loot, outlast smart bots and zombies, and be the last one standing. No accounts, no game engine: plain JavaScript and WebGL2.
 
 - **Web:** https://vaibhav-cmd-byte.github.io/ghat-zero/ (live once Pages is on, see below)
 - **Android:** `GhatZero.apk` in [Releases](https://github.com/Vaibhav-cmd-byte/ghat-zero/releases/latest)
@@ -11,6 +11,7 @@ An offline first-person battle royale. Parachute onto a map that is half Varanas
 | Medium | 10 | 16 |
 | Hard | 15 | 20 |
 | Waves | just you | endless |
+| Friends | 2 to 6 real players | none |
 
 
 ## Aura Hunt (the main mode)
@@ -24,6 +25,17 @@ The light went out over the ghats, and anyone who loses all their Aura becomes o
 - The brightest player wears the crown. Past 90 Aura everyone, zombies too, goes after them.
 - Bring it back to the person you are saving. They stand in the gold light, marked by name on the map. Go down first and you lose what you carried.
 - Aura counts double in the last 30 seconds. Most banked wins.
+
+## Friends (online)
+
+Menu > Friends > type your name > **Make a room**, then send the link or the 4-character code. Works between the Android app, iPhone Safari and PC. 5-minute rounds, most kills wins.
+
+- **No game server.** Phones connect directly to each other (WebRTC, one link per pair). The public PeerJS matchmaker only introduces them, and its relay is used when two networks block a direct link. On the same Wi-Fi or hotspot the game data stays between the phones, but the matchmaker still needs internet to connect.
+- **Lag handling.** 20 position updates a second. Friends are drawn a moment in the past, adjusted to each link's jitter and each phone's frame rate, and predicted ahead when a packet is late. The shooter's screen decides hits; the target checks them.
+- **No Bluetooth.** Safari on iPhone has no Web Bluetooth, and browsers cannot act as the device being connected to.
+- It trusts the players: fine for friends, not cheat-proof for strangers.
+
+Matchmaker and relay addresses are at the top of `www/net.js`. For a public launch, run your own PeerServer and TURN relay instead of the free shared ones.
 
 ## Controls
 
@@ -55,6 +67,7 @@ npm start
 | `www/enemy-ai.js` | The bots' brain: senses, memory, decisions, aim |
 | `www/help.js` | Enemy markers, aim help, tips, Aura, auto quality, speed test |
 | `tests/stress.js` | In-page stress tests: loot, zone, player types, edge cases |
+| `www/net.js` | Friends mode: rooms, phone-to-phone links, lag handling, hits |
 | `www/bots.js` | Bot bodies, zone, loot, match flow, minimap |
 | `www/game.js` | Player, rifle, zombies, input, sound, HUD |
 | `www/world.js` | Map layout, collision, pathfinding, character models |
