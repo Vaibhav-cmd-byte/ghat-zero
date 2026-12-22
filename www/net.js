@@ -84,6 +84,8 @@ function netSure(p,m){switch(m.k){
   case'hit':netHurt(p,m);break;
   case'die':netDied(p,m);break;
   case'gas':{const g=W.gas[num(m.i,0,W.gas.length-1)|0];if(isNet()&&G.state==='play'&&g&&!g.hide){explode(g,p.body||undefined)}break}
+  case'panic':if(isNet()&&G.state==='play')crowdPanic(num(m.x,-400,400),num(m.z,-400,400),'shot',false);break;
+  case'brk':{const it=(W.brk||[])[num(m.i,0,(W.brk||[1]).length-1)|0];if(isNet()&&G.state==='play'&&it)brkBreak(it,p.body,true);break}
   case'sum':p.kills=num(m.kl,0,255);p.deaths=num(m.d,0,255);break;
   case'bye':netDrop(p,true)}}
 

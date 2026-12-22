@@ -49,9 +49,9 @@ function botFire(b,cmd){b.ammo--;b.cd=.1;const e=[b.x,b.y+AI.BODY[b.stance].eye,
   const cap=(o,h,w)=>raySphereCaps(e,d,[o.x,o.y+w,o.z],[o.x,o.y+Math.max(h*2-w,w+.01),o.z],w);let best=140,hit=null;for(const o of bots)if(o!==b&&!o.dead){const B=AI.BODY[o.stance],t=cap(o,B.h,B.w);if(t&&t<best){best=t;hit=o}}for(const o of zs)if(!o.dead){const t=cap(o,.9*o.s,.27*o.s);if(t&&t<best){best=t;hit=o}}
   if(G.state==='play'&&!gone()){const t=cap(pl,pl.crouch>.5?.58:.88,.27);if(t&&t<best){best=t;hit=you}}
   const w=rayW(e,d,best);if(w){hit=null;best=w.t}const p=[e[0]+d[0]*best,e[1]+d[1]*best,e[2]+d[2]*best],dp=Math.hypot(b.x-pl.x,b.z-pl.z);
-  if(dp<170){snd.far(b.x,b.z,dp);shots.push({x:b.x,z:b.z,t:1.3});if(shots.length>24)shots.shift()}
+  crowdPanic(b.x,b.z,'shot',false);if(dp<170){snd.far(b.x,b.z,dp);shots.push({x:b.x,z:b.z,t:1.3});if(shots.length>24)shots.shift()}
   if(dp<95){const m=b.muz||e;part({x:m[0],y:m[1],z:m[2],l:.05,s0:.22,s1:.3,r:11,gc:6,b:2.4,a:.9,k:2,dr:0});if(best>5&&Math.random()<.6)tracers.push({f:m,d:norm([p[0]-m[0],p[1]-m[1],p[2]-m[2]]),L:Math.hypot(p[0]-m[0],p[1]-m[1],p[2]-m[2]),t:0})}
-  if(w){const near=Math.hypot(p[0]-pl.x,p[2]-pl.z);if(near<45){impact(w.p,w.n,w.mat);if(near<4)snd.whiz(p[0],p[2])}if(w.b&&w.b.gas){w.b.gas.hp-=20;if(w.b.gas.hp<=0)explode(w.b.gas,b)}return}
+  if(w){const near=Math.hypot(p[0]-pl.x,p[2]-pl.z);if(near<45){impact(w.p,w.n,w.mat);if(near<4)snd.whiz(p[0],p[2])}if(w.b&&w.b.brk)brkHit(w.b.brk,20,b,w.p);else if(w.b&&w.b.gas){w.b.gas.hp-=20;if(w.b.gas.hp<=0)explode(w.b.gas,b)}return}
   if(!hit)return;const dist=Math.hypot(hit===you?pl.x-b.x:hit.x-b.x,hit===you?pl.z-b.z:hit.z-b.z);if(hit===you){const H=helpLv(),n=E.time-(b.first||-99);if(n>6)b.first=E.time;if(E.time-b.first<[.3,.6,.9][H]&&Math.random()<.8){if(dist>4)snd.whiz(pl.x+rnd(-2,2),pl.z+rnd(-2,2));return}pl.lastBot=b;hurtP(MODE[G.mode].dmg*(dist<8?1.15:1)*(isHunt()?(b.pow||1)*pl.soft:1),b.x,b.z,b.name);b.brain.dealt({id:'you',amount:MODE[G.mode].dmg});return}
   if(Math.hypot(p[0]-pl.x,p[2]-pl.z)<60)blood(p,d,5);if(hit.brain){hurtBot(hit,24*(isHunt()?b.pow||1:1),d,b);b.brain.dealt({id:hit.id,amount:24})}else{hurtZ(hit,34,d,false,'bot');b.brain.dealt({id:hit.id,amount:34});if(hit.dead){died(hit.id);if(isHunt())b.carry+=gain(6)}}}
 const died=id=>{for(const b of bots)b.brain.died(id)};
@@ -59,7 +59,7 @@ function hurtBot(b,dmg,d,by,head){if(b.net)return by===you?netHit(b,dmg,d,head):
   if(b.hp<=0)killBot(b,by,d,head)}
 function killBot(b,by,d,head){const left=alive();b.dead=.001;b.hp=0;b.gunM=null;b.firing=false;b.fall=Math.random()<.5?1:-1;b.push=1.4;b.pd=d||[0,0,0];b.k='walk';died(b.id);if(Math.hypot(b.x-pl.x,b.z-pl.z)<70)snd.thud(b.x,b.z);
   const K=loot().kill;if(Math.random()<K.ammo||(by===you&&gun.mag+gun.res<20))drop('ammo',b.x+rnd(-.5,.5),b.z+rnd(-.5,.5),b.y);if(Math.random()<K.med)drop('med',b.x+.9,b.z+.3,b.y);if(Math.random()<K.armor)drop('armor',b.x-.8,b.z-.4,b.y);
-  if(isHunt()){if(by===you){G.kills++;if(head)G.heads++}huntKill(b,by);return}if(by===you){G.kills++;earn(30+(head?15:0));if(head)G.heads++;const pts=300+(head?100:0);G.score+=pts;snd.kill();feed((head?'Headshot: ':'You took out ')+b.name,pts);killCard(b.name,[['Kill',300],head&&['Headshot',100]])}else line(by&&by.name?`${by.name} took out ${b.name}`:by==='zone'?`${b.name} was caught outside the zone`:`${b.name} was overrun`);if(by&&by.kills!==undefined&&by!==you)by.kills++;
+  if(by===you)crowdHelp(b.x,b.z);if(isHunt()){if(by===you){G.kills++;if(head)G.heads++}huntKill(b,by);return}if(by===you){G.kills++;earn(30+(head?15:0));if(head)G.heads++;const pts=300+(head?100:0);G.score+=pts;snd.kill();feed((head?'Headshot: ':'You took out ')+b.name,pts);killCard(b.name,[['Kill',300],head&&['Headshot',100]])}else line(by&&by.name?`${by.name} took out ${b.name}`:by==='zone'?`${b.name} was caught outside the zone`:`${b.name} was overrun`);if(by&&by.kills!==undefined&&by!==you)by.kills++;
   hudK='';if(G.state==='play'){const n=left-1;if(n===1)win();else if(n===3||n===5)say(n+' left','',1.8)}}
 function line(t){const f=$('feed'),d=document.createElement('p');d.className='q';d.textContent=t;f.prepend(d);while(f.children.length>4)f.lastChild.remove();setTimeout(()=>d.remove(),3000)}
 
@@ -110,7 +110,7 @@ function zoneTick(dt){const z=zone;if(!z.on)return;z.shrinkStartsIn-=dt;if(z.shr
   if(G.state==='play'&&!gone()){const out=Math.hypot(pl.x-z.x,pl.z-z.z)>z.radius;pl.out=out;if(out){pl.zt=(pl.zt||0)+dt;pl.hp-=z.dps*dt;pl.since=0;if(pl.zt>.9){pl.zt=0;snd.hurt();pl.hurt=Math.min(1,pl.hurt+.3);hudK=''}if(pl.hp<=0){pl.hp=0;pl.killer='the zone';over()}}}}
 
 // ---- match
-function clearMatch(){bots=[];zs=[];parts=[];shells=[];tracers=[];shots=[];E.dec.n=0;decN=0;for(const c of W.pool)c.hide=true;for(const g of W.gas){g.hide=false;g.b.off=false;g.hp=45}pl.dirs=[]}
+function clearMatch(){bots=[];zs=[];parts=[];shells=[];tracers=[];shots=[];E.dec.n=0;decN=0;for(const c of W.pool)c.hide=true;for(const g of W.gas){g.hide=false;g.b.off=false;g.hp=45}brkReset();crowdReset();pl.dirs=[]}
 function spread(n,min,pts=[]){const o=[];for(let t=0;o.length<n&&t<9000;t++){const x=rnd(-138,138),z=rnd(-282,-44),c=cell(x,z);if(W.block[c]||W.dead[c])continue;const m=min*(1-t/9000);if([...o,...pts].every(p=>Math.hypot(p.x-x,p.z-z)>m))o.push(cellPos(c))}return o}
 function startMatch(mode){const M=MODE[mode];G.mode=mode;G.nm=Math.floor(rnd(20));clearMatch();view.me=null;
   Object.assign(G,{state:'play',wave:0,score:0,kills:0,heads:0,shots:0,hits:0,total:M.n,place:0,won:false});const a=spread(1,0)[0];

@@ -16,6 +16,9 @@ const COL={Bldg:null,Train_EMU_Car:[[0,0,10.7,1.6,-.2,4.2,'metal']],Train_EMU_Ca
 function put(n,x,z,yaw=0,o={}){const y=o.y??ground(x,z);const it=place(n,x,y,z,yaw,o);const c=Math.cos(yaw),s=Math.sin(yaw);if(/^(Bldg|Shanty|Tenement|Trial_House|Shack|ArtDeco|Tower)/.test(n)){const m=it.m,k=o.s||1,hx=((m.max[0]-m.min[0])/2-.25)*k,hz=-m.min[2]/2*k,H=/Shanty_1|Trial|Shack/.test(n)?2.7:/2F|Village/.test(n)?6:m.max[1]*k-2;const cz=-hz;box(x+cz*s,z+cz*c,hx,hz,y,y+H,yaw,/Shack/.test(n)?'metal':'plaster',{big:1})}
   if(E.col[n])for(const[X,Z,hx,hz,y0,y1,mat]of E.col[n])box(x+X*c+Z*s,z-X*s+Z*c,hx,hz,y+y0,y+y1,yaw,mat);
   for(const[dx,dz,hx,hz,y0,y1,mat]of COL[n]||[])if(!o.ghost)it.b=box(x+dx*c+dz*s,z-dx*s+dz*c,hx,hz,y+y0,y+y1,yaw,mat,{it});return it}
+// a prop that breaks when shot: remember its own collision boxes
+function brkPut(n,x,z,yaw=0,o={}){const nb=W.boxes.length,it=put(n,x,z,yaw,{...o,dyn:true});it.bx=W.boxes.slice(nb);for(const b of it.bx)b.brk=it;it.hp=it.hp0=BRK_HP[n];(W.brk||(W.brk=[])).push(it);return it}
+const BP=(n,x,z,yaw,o)=>typeof BRK_HP!=='undefined'&&BRK_HP[n]?brkPut(n,x,z,yaw,o):put(n,x,z,yaw,o);
 // small builder for pieces the kit lacks (same vertex format)
 function buildMesh(name,fn){name=String(name);const V=[],I=[],mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],mi=n=>KIT.mats.findIndex(m=>m[0]===n);
   fn((p,mat,uv,nn)=>{const a=p[0],b=p[1],c=p[2],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=nn||norm([u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]),k=V.length/16,ax=Math.abs(n[1])>.7?[0,2]:Math.abs(n[0])>.7?[2,1]:[0,1];
@@ -87,12 +90,14 @@ function buildWorld(){const R=rng(20261221),r=(a,b)=>a+R()*(b-a),pk=a=>a[Math.fl
   for(const[a,z,t]of[[-20,-79.6,1],[-11,-79.8,3],[14,-79.6,2],[24.5,-79.7,1],[42,-79.6,3],[-42,-79.7,2],[84,-79.6,1],[-88,-79.7,3]])if(!E.inst.some(i=>/^Ghar_/.test(i.name)&&Math.abs(i.x-a)<8.5&&Math.abs(i.z-z)<12))put('Shed_Tin_0'+t,a,z,r(-.05,.05));
   for(let a=-121;a<=121;a+=22){put('Electric_Pole',a,-82.6);place('Wires',a+11,0,-82.6,0,{cast:false})}
   put('Chhatri_Stone',-25,-50,0);put('Chhatri_Stone',30,-49.5,0);put('Chhatri_Stone',-95,-50,0);put('Chhatri_Stone',98,-49.5,0);
-  for(const[a,z]of[[-8,-46.5],[13,-52.5],[-37,-47],[42,-47],[-16,-30],[18,-33],[28,-22],[-30,-20],[37,-36],[-44,-34],[-75,-30],[-110,-33],[80,-28],[118,-34],[-82,-48],[74,-47]]){put('Chhatri_Umbrella',a,z,r(0,6));if(R()<.7)put('Chowki_Platform',a+.9,z+.7,r(-.3,.3))}
+  for(const[a,z]of[[-8,-46.5],[13,-52.5],[-37,-47],[42,-47],[-16,-30],[18,-33],[28,-22],[-30,-20],[37,-36],[-44,-34],[-75,-30],[-110,-33],[80,-28],[118,-34],[-82,-48],[74,-47]]){BP('Chhatri_Umbrella',a,z,r(0,6));if(R()<.7)BP('Chowki_Platform',a+.9,z+.7,r(-.3,.3))}
   put('Temple_Small',-56,-37.4,0);put('Temple_Small',57,-37.4,0);for(const a of[-34,-13,22,39])put('Flag_Pole_Saffron',a,-39.2,r(0,6));
   for(const[n,a,z,y]of[['Sack_Pile_02',-3,-49,.2],['Sack_Pile_01',-.9,-48.7,1],['Sack_Pile_03',9,-46.3,2.8],['Sack_Pile_02',20,-54.6,0],['Sack_Pile_01',-16,-54.5,.4],['Sack_Pile_03',-35,-54,1.4],['Sack_Pile_02',2,-63.6,.1],['Sack_Pile_01',8.6,-62.7,.7],['Sack_Pile_03',-28,-68.5,.3],['Sack_Pile_02',36,-67.8,3.2],
     ['Drum_Blue',7.4,-47.4,0],['Drum_Blue',7.9,-46.7,0],['Drum_Blue',-18.4,-55.2,0],['Drum_Blue',12.7,-67.5,0],['Drum_Blue',-6,-67.2,0],['Drum_Blue',-6.6,-67.6,0],['Veg_Cart',17.5,-46.8,.5],['Veg_Cart',-9.5,-69,2.7],['Veg_Cart',31,-80.6,.1],['Chai_Stall',-24.8,-80.6,PI],['Chai_Stall',36,-54.2,.1],['Matka_Stack',-31,-53,0],['Matka_Stack',19.5,-80.8,0],
     ['Wooden_Bench',-22.6,-79,.1],['Wooden_Bench',38.6,-53.2,.3],['Wooden_Bench',-11,-43.4,0],['Wooden_Bench',14,-43.4,0],['Auto',-3,-72.4,.35],['Auto',20,-75.6,-2.9],['Auto',-37,-75,.1],['Auto',5,-55.4,2.2],['Auto',44,-73,1.9],['Auto',-62,-71,1.3],['Auto',-24,-45.2,-.2],['Auto',92,-72,.3],['Auto',-104,-76,3],['Truck',63,-74.6,.1],['Truck',-82,-73.4,3.0],
-    ['Wall_Corrugated_6m',-76,-52,1.5],['Wall_Corrugated_6m',82,-53,1.64],['Sack_Pile_02',-70,-50,1.5],['Sack_Pile_02',72,-54,1.4],['Sack_Pile_03',88,-52,1.7],['Sack_Pile_02',-104,-47,.4],['Sack_Pile_03',112,-48,1]])put(n,a,z,y,{lod:22});
+    ['Wall_Corrugated_6m',-76,-52,1.5],['Wall_Corrugated_6m',82,-53,1.64],['Sack_Pile_02',-70,-50,1.5],['Sack_Pile_02',72,-54,1.4],['Sack_Pile_03',88,-52,1.7],['Sack_Pile_02',-104,-47,.4],['Sack_Pile_03',112,-48,1]])BP(n,a,z,y,{lod:22});
+  // more stalls along the bazaar road: cover that does not last
+  for(const[n,a,z,y]of[['Veg_Cart',-52,-79.2,.1],['Matka_Stack',-47,-79.4,0],['Chai_Stall',-6,-79.4,PI],['Veg_Cart',6,-80.2,-.1],['Matka_Stack',53,-79.5,0],['Veg_Cart',58,-79.2,.2],['Chai_Stall',76,-79.6,PI],['Veg_Cart',-73,-80,.1],['Matka_Stack',-2,-55.6,0],['Veg_Cart',-44,-55.4,-.2],['Matka_Stack',46,-56.4,0],['Veg_Cart',24,-46.2,2.9]])BP(n,a,z,y,{lod:22});
   // ---- 2. highway between old town and the south
   for(let x=-150;x<=150;x+=50)gr('Road_A',x,-135,.0);for(let x=-168;x<=168;x+=7)gr('Dash',x,-135,.012,{lod:20});
   for(const[n,a,z,y]of[['Truck',-20,-133.4,.1],['Auto',14,-136.8,3.2],['Truck',52,-136.6,3.3],['Auto',-70,-133.2,.2],['Cont_Blue',-2,-139.4,.35],['Cont_Red',104,-131.6,-.2],['Truck',-112,-136.5,3.1],['Sack_Pile_02',32,-131.8,.4],['Sack_Pile_03',-44,-138.6,1.2]])put(n,a,z,y,{lod:24});

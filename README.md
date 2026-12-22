@@ -92,3 +92,7 @@ The signing key in `android-extra` is a throwaway key for direct APK installs. U
 ## Houses you can enter
 
 About every third building on the main bazaar street is a 3-storey house (`Ghar_*` in `www/world.js`): front door, stairs to every floor and the roof terrace, cover on each floor, a water tank and a chest-high wall on the roof. Loot can spawn upstairs and on roofs. Bots stay on the ground, so climbing is a real way to hide.
+
+## Crowd and breakable stalls
+
+`www/crowd.js`: about 22 people near you walk, browse stalls, sit on benches and squat on the ghat. Any gunshot or blast nearby makes them freeze, duck, then run to a safe exit (galis, road ends, walk-in house doors) or hide behind cover, each on their own timing, route and lane. Hitting one costs 20 Aura; people who reach safety near you, or after you clear enemies near them, give 8 (offline only). Online, only the panic trigger is sent. Veg carts, chai stalls, matka stacks, benches, chowkis and umbrellas break under fire and reset each round (synced online).

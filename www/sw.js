@@ -1,6 +1,6 @@
 // Plays offline after the first visit. CACHE is renamed on every web deploy (see .github/workflows/pages.yml).
 const CACHE = 'ghat-dev';
-const FILES = ['./', './index.html', './engine.js', './world.js', './bots.js', './help.js', './hunt.js', './soldier.js', './me.js', './guide.js', './net.js', './enemy-ai.js', './game.js', './gun.js', './kit.js', './fonts/fonts.css', './manifest.webmanifest', './icons/icon-192.png'];
+const FILES = ['./', './index.html', './engine.js', './world.js', './bots.js', './help.js', './hunt.js', './soldier.js', './me.js', './crowd.js', './guide.js', './net.js', './enemy-ai.js', './game.js', './gun.js', './kit.js', './fonts/fonts.css', './manifest.webmanifest', './icons/icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('ghat-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 const keep = (q, r) => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(q, c)); } return r; };
