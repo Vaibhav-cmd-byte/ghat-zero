@@ -3,7 +3,7 @@
 // 3 minutes, 8 players, everyone respawns. Kill to take Aura, carry it to get stronger and brighter, bank it to score.
 MODE.aura={name:'Aura Hunt',n:8,ai:'aura',z:9,dmg:6,zg:1,zs:.9,hp:95,res:90,meds:1};
 HELP.aura=2;SKILL.auraEasy={react:.85,aimErr:.034,sight:.7,noise:.25,memory:5};SKILL.aura={react:.5,aimErr:.02,sight:.95,noise:.14,memory:8};LOOT.aura={per:45,kill:{ammo:.8,med:.35,armor:0},zom:.25,low:1};
-const HUNT={time:180,lit:40,max:160,arenas:[['The bazaar',4,-92,60],['Main street',84,-196,56],['The basti',-88,-182,60]]};
+const HUNT={time:180,lit:40,max:160,arenas:[['The bazaar',4,-92,60],['Main street',84,-196,56],['The basti',-88,-182,60],['Purani Kashi',0,-167,44]]};
 const hunt={t:0,lead:null,rows:[],bankT:0,lootT:0,deaths:0,best:0,dbl:false,took:0};
 const isHunt=()=>G.mode==='aura';
 const glow=c=>clamp(c/HUNT.max,0,1);

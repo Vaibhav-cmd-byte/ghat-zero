@@ -56,12 +56,14 @@ function followPath(c,sp,dt){if(!c.path||!c.path.length)return true;while(c.path
 function crowdTick(dt){calmT+=dt;if(!crowdOn()){if(crowd.length&&G.state!=='play')crowd=[];return}crowdSetup();
   // keep about 22 people around you; refill out of sight, recycle the far ones
   const live=crowd.filter(c=>c.st!=='safe');if(calmT>20&&live.length<CROWD_N&&!pl.air&&Math.random()<dt*3){const p=spawnPoint(crowd.length>0);if(p){const c=mkCiv(p);crowd.push(c);calmNext(c)}}
-  if(calmT>20)crowd=crowd.filter(c=>!(c.st==='safe'||(c.st!=='down'&&Math.hypot(c.x-pl.x,c.z-pl.z)>70)));
+  if(calmT>20)crowd=crowd.filter(c=>c.keep?c.st!=='safe':!(c.st==='safe'||(c.st!=='down'&&Math.hypot(c.x-pl.x,c.z-pl.z)>70)));
   for(let n=0;n<3&&crowdQ.length;n++){const[c,x,z,run]=crowdQ.shift();if(!crowd.includes(c))continue;const p=findPath(c.x,c.z,x,z,run?9000:5000);c.path=p&&p.length?p:null;if(!c.path){if(run)c.exitTry=(c.exitTry||0)+1;else{c.st='idle';c.tm=rnd(1,3)}}}
   for(const c of crowd){c.t+=dt;const ox=c.x,oz=c.z;c.tm-=dt;
     switch(c.st){
+    case'priest':case'pray':c.vx=damp(c.vx,0,8,dt);c.vz=damp(c.vz,0,8,dt);c.hy=0;c.yaw=damp(c.yaw,0,3,dt);if(!KS.aarti){c.pr=0;c.keep=0;calmNext(c)}break;
+    case'march':kashiMarch(c,dt);break;
     case'idle':c.vx=damp(c.vx,0,6,dt);c.vz=damp(c.vz,0,6,dt);if(c.tm<=0)calmNext(c);break;
-    case'walk':case'toShop':case'toSit':if(followPath(c,c.spd,dt)&&!crowdQ.some(q=>q[0]===c)){if(c.st==='toShop'&&c.slot){c.st='shop';c.tm=rnd(6,16);c.yaw=Math.atan2(c.slot.x-c.x,c.slot.z-c.z)}else if(c.st==='toSit'&&c.slot&&!c.slot.it.hide){c.st='sit';c.tm=rnd(10,26);c.x=c.slot.x;c.z=c.slot.z+.35;c.yaw=c.slot.it.yaw||0}else{c.st='idle';c.tm=rnd(1,4)}}break;
+    case'walk':case'toShop':case'toSit':case'toAarti':if(followPath(c,c.spd,dt)&&!crowdQ.some(q=>q[0]===c)){if(c.st==='toAarti'){c.st=KS.aarti?'pray':'idle';c.tm=rnd(1,3)}else if(c.st==='toShop'&&c.slot){c.st='shop';c.tm=rnd(6,16);c.yaw=Math.atan2(c.slot.x-c.x,c.slot.z-c.z)}else if(c.st==='toSit'&&c.slot&&!c.slot.it.hide){c.st='sit';c.tm=rnd(10,26);c.x=c.slot.x;c.z=c.slot.z+.35;c.yaw=c.slot.it.yaw||0}else{c.st='idle';c.tm=rnd(1,4)}}break;
     case'shop':case'squat':c.vx=c.vz=0;c.hy=Math.sin(c.t*.6)*.25;if(c.tm<=0||(c.slot&&c.slot.it.hide))calmNext(c);break;
     case'sit':c.vx=c.vz=0;if(c.tm<=0||c.slot.it.hide){c.y=ground(c.x,c.z);calmNext(c)}break;
     case'freeze':c.vx=damp(c.vx,0,12,dt);c.vz=damp(c.vz,0,12,dt);c.hy=clamp(Math.atan2(c.src[0]-c.x,c.src[1]-c.z)-c.yaw,-1.2,1.2);if(c.tm<=0){if(c.slot&&c.st==='freeze'&&c.sit)c.y=ground(c.x,c.z);c.slot=null;if(c.brave<.3){c.st='decide'}else{c.st='duck';c.tm=rnd(.3,1.2)}}break;
@@ -90,6 +92,7 @@ function poseC(c){if(c.st==='down'){poseZ(c);return}const p=[];for(let i=0;i<17;
   p[0]=[.03+run*.14+cr*.1,s*.06*mv,0];p[1]=[.04+run*.14+cr*.32,-s*.05*mv,0];p[2]=[.03+run*.1+cr*.22,0,Math.sin(t*.8)*.03*(1-mv)];p[3]=[-.04+cr*.25,c.hy*.4+Math.sin(t*.4+c.lane*9)*.12*(1-mv)*(1-cr),0];p[4]=[-.06-run*.12+cr*.25+st*.05,c.hy*.6,0];
   for(const[o,q,sg]of[[11,0,1],[14,Math.PI,-1]]){const sn=Math.sin(ph+q),k=Math.max(0,Math.cos(ph+q));p[o]=[-sn*A-run*.12-cr*1.15-st*1.5,0,sg*(.04+cr*.12)];p[o+1]=[mix(.6,1.3,run)*k*mv+.05+cr*2.1+st*1.5,0,0];p[o+2]=[-.05-cr*.95+st*.05,0,0]}
   for(const[o,q,sg]of[[5,Math.PI,1],[8,0,-1]]){const sn=Math.sin(ph+q),hand=c.cover;p[o]=[mix(sn*A*1.1-run*.3-st*.45-cr*.5,-2.75,hand),0,sg*mix(.07+run*.06,.5,hand)];p[o+1]=[mix(-.16-run*1.2-st*.55-cr*.6,-2.0,hand),0,0];p[o+2]=[0,0,0]}
+  if(c.st==='priest'){const a=t*2.3;p[5]=[-2.35+Math.sin(a)*.4,0,.25+Math.cos(a)*.4];p[6]=[-.35,0,0];p[8]=[-1.05,0,-.3];p[9]=[-1+Math.sin(t*11)*.25,0,0]}else if(c.st==='pray'){p[5]=[-1.15,0,.42];p[6]=[-1.55,0,0];p[8]=[-1.15,0,-.42];p[9]=[-1.55,0,0]}else if(c.st==='march'){if(c.torch){p[5]=[-2.5,0,.18];p[6]=[-.25,0,0]}else if(c.drum){p[5]=[-.85,0,.35];p[6]=[-1.3+Math.sin(t*14)*.35,0,0];p[8]=[-.85,0,-.35];p[9]=[-1.3+Math.cos(t*14)*.35,0,0]}}
   const py=mix(mix(.95,.52,cr),.52,st),bob=(Math.abs(Math.cos(ph))*.045-.03)*mv*(1+run*.6),S=c.s,R=[],T=[],o=c.bones,root=eul3(0,c.yaw,0),sy=c.y+(st>.5&&c.slot?(c.slot.it.name==='Chowki_Platform'?.0:-.02):0);
   for(let i=0;i<17;i++){const q=eul3(...p[i]),a=PAR[i];if(a<0){R[0]=m3(root,q);T[0]=[c.x,sy+(py+bob)*S,c.z]}else{R[i]=m3(R[a],q);const d=[J[i][0]-J[a][0],J[i][1]-J[a][1],J[i][2]-J[a][2]],r=R[a];T[i]=[T[a][0]+(r[0]*d[0]+r[1]*d[1]+r[2]*d[2])*S,T[a][1]+(r[3]*d[0]+r[4]*d[1]+r[5]*d[2])*S,T[a][2]+(r[6]*d[0]+r[7]*d[1]+r[8]*d[2])*S]}
     const r=R[i],b=J[i];for(let k=0;k<3;k++){const n=i*12+k*4;o[n]=r[k*3]*S;o[n+1]=r[k*3+1]*S;o[n+2]=r[k*3+2]*S;o[n+3]=T[i][k]-(r[k*3]*b[0]+r[k*3+1]*b[1]+r[k*3+2]*b[2])*S}}

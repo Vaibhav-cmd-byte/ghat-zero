@@ -30,6 +30,7 @@ h1,h2,b,.num{font-family:Teko,"Arial Narrow",sans-serif;font-weight:600;line-hei
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="holi"></div>
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;text-shadow:0 1px 3px #000a}.playing #hud{opacity:1}#hud>*{position:absolute}
 #life{left:calc(22px + var(--sl));bottom:calc(20px + var(--sb));width:min(210px,34vw)}#life b{font-size:44px;display:block}#life i{display:block;height:5px;background:#0006;overflow:hidden}#hpb{display:block;height:100%;background:var(--ink);transform-origin:left;transition:transform .15s}#life.low b{color:#ff7a5c}#life.low #hpb{background:var(--red)}
@@ -138,6 +139,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
 .pfT{display:flex!important;gap:10px;align-items:center;margin-top:16px;font-size:15px}.pfH{font-size:13px;color:var(--dim);margin-top:4px}
 @media(orientation:portrait){#profile{background:linear-gradient(0deg,#07090bf2 0%,#07090bd0 45%,#07090b00 70%);justify-content:flex-end}}
 @media(max-height:480px){#profile h2{font-size:42px}#pfStats b{font-size:26px}.pfL{margin-top:10px}.pfT{margin-top:8px}}
+#holi{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:1;background:radial-gradient(circle at 30% 35%,rgba(255,60,160,.75),transparent 55%),radial-gradient(circle at 70% 60%,rgba(60,230,90,.7),transparent 55%),radial-gradient(circle at 50% 85%,rgba(255,210,40,.7),transparent 60%),radial-gradient(circle at 80% 20%,rgba(70,120,255,.65),transparent 55%);mix-blend-mode:screen;transition:opacity .25s}
 #lbPing{font-size:14px;color:var(--dim);margin-top:4px}#netPing{position:fixed;right:calc(14px + var(--sr));bottom:calc(6px + var(--sb));font-size:12px;z-index:5;pointer-events:none}#netPing.g{color:#9fe08a}#netPing.y{color:#f2c94c}#netPing.r{color:#ff8a6c}</style>
 <section class="panel" id="menu" hidden>
   <h1>Ghat Zero</h1>
@@ -168,6 +170,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
   <label class="mob">Button visibility<input type="range" id="bshow" min=".35" max="1" step=".05"><output id="bshowO"></output></label>
   <label class="mob">Left fire button<input type="checkbox" id="leftX"></label>
   <label>Rivals with moods<input type="checkbox" id="mindX"></label>
+  <label>Time of day<select id="tod"><option value="mix">Mixed: day or night</option><option value="day">Always day</option><option value="night">Always night</option></select><output></output></label>
   <label>Third person view<input type="checkbox" id="tpX"></label>
   <label>Aim sensitivity<input type="range" id="sens" min=".2" max="3" step=".05"><output id="sensO"></output></label>
   <label>Field of view<input type="range" id="fov" min="55" max="95" step="1"><output id="fovO"></output></label>
@@ -194,6 +197,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
 <script src="soldier.js"></script>
 <script src="me.js"></script>
 <script src="crowd.js"></script>
+<script src="kashi.js"></script>
 <script src="guide.js"></script>
 <script src="net.js"></script>
 <script src="netsrv.js"></script>

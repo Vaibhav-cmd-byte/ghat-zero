@@ -80,7 +80,8 @@ const hello=()=>({k:'hi',n:myName(),r:net.rank,kl:net.kills,d:net.deaths,round:n
 function netSure(p,m){switch(m.k){
   case'hi':{const first=!p.open;p.name=cleanName(m.n)||'Player';p.rank=num(m.r,1,1e6);p.kills=num(m.kl,0,255);p.deaths=num(m.d,0,255);p.open=true;if(p.body)p.body.name=p.name;if(net.busy){net.busy=false;clearTimeout(net.to)}
     if(first){snd.pick();if(isNet()&&G.state==='play'){line(p.name+' joined');netBodyFor(p)}else if(m.round&&(!net.round||leftS()<=0))startNet(m.round.a,num(m.round.left,1,NET.time))}if(!isLeader()&&net.door){net.door.close();net.door=null}lobby();break}
-  case'start':if(p.open&&p.rank===leader().rank&&!isLeader())startNet(m.a,num(m.left,10,NET.time));break;
+  case'start':if(p.open&&p.rank===leader().rank&&!isLeader()){KS.forceN=m.n?1:0;startNet(m.a,num(m.left,10,NET.time))}break;
+  case'evt':if(isNet()&&G.state==='play'&&!isLeader()&&(m.e==='holi'||m.e==='train'))kashiEvent(m,false);break;
   case'hit':netHurt(p,m);break;
   case'die':netDied(p,m);break;
   case'gas':{const g=W.gas[num(m.i,0,W.gas.length-1)|0];if(isNet()&&G.state==='play'&&g&&!g.hide){explode(g,p.body||undefined)}break}
@@ -159,7 +160,7 @@ function lobby(){const L=$('lobby');if(!L||L.hidden)return;$('lbIn').hidden=net.
 const roomLink=()=>SHARE_URL+'?room='+net.code+(NET.srvOn?'&server=1':'&server=0');
 {const nm=$('lbName'),cd=$('lbCodeIn');nm.value=cleanName(store.get('name',''));const saveName=()=>{const n=cleanName(nm.value);nm.value=n;if(!n){net.err='Type your name first.';lobby();nm.focus();return false}store.set('name',nameC=n);net.err='';return true};
   $('netB').addEventListener('click',()=>{audioInit();show('lobby');lobby()});$('lbNew').addEventListener('click',()=>saveName()&&netCreate());$('lbJoin').addEventListener('click',()=>saveName()&&netJoin(cd.value));cd.addEventListener('input',()=>{const v=cleanCode(cd.value);if(cd.value!==v)cd.value=v});for(const e of[nm,cd])e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.target.blur();if(cleanCode(cd.value).length===codeLen())$('lbJoin').click()}});
-  $('lbGo').addEventListener('click',()=>{if(!ready().length||!isLeader())return;const a=Math.floor(rnd(HUNT.arenas.length));netAll({k:'start',a,left:NET.time});startNet(a,NET.time)});
+  $('lbGo').addEventListener('click',()=>{if(!ready().length||!isLeader())return;const a=Math.floor(rnd(HUNT.arenas.length)),n=pickNight();netAll({k:'start',a,left:NET.time,n});KS.forceN=n;startNet(a,NET.time)});
   $('lbX').addEventListener('click',()=>{netLeave();show('menu')});$('lbStop').addEventListener('click',()=>{netReset();lobby()});
   $('lbShare').addEventListener('click',async()=>{const t=`Play Ghat Zero with me. Room code ${net.code}:`,b=$('lbShare'),say=x=>{b.textContent=x;setTimeout(()=>b.textContent='Send the link',2500)};try{if(navigator.share){await navigator.share({title:'Ghat Zero',text:t,url:roomLink()});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(t+' '+roomLink());say('Copied')}catch{$('lbHint').textContent=roomLink()}})}
 // opened from a friend's link: go straight to the lobby with the code filled in
