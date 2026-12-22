@@ -10,7 +10,7 @@ One Worker plus one SQLite-backed Durable Object per room. Phones talk to their 
 3. GitHub repo > Settings > Secrets and variables > Actions > **Secrets**: add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 4. Actions > **Deploy match server** > Run workflow. The summary shows the server address, like `https://ghat-zero.<you>.workers.dev`.
 5. The game already points at `https://ghat-zero.vaibhavsinghthakur27.workers.dev`. To use another address, add the repo variable `GZ_SERVER` and re-run **Deploy web game**.
-6. Test with `?server=1` on the game link, for example `https://vaibhav-cmd-byte.github.io/ghat-zero/?server=1`. Without it, Friends mode stays peer-to-peer.
+6. Friends mode uses this server by default, on the website and in the app. `?server=0` on the game link goes back to peer-to-peer.
 
 No token is ever stored in the repo.
 

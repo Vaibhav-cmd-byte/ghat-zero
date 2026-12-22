@@ -28,14 +28,15 @@ The first round starts with a short training (`www/guide.js`). Kills show a COD-
 
 ## Friends (online)
 
-Menu > Friends > type your name > **Make a room**, then send the link or the 4-character code. Works between the Android app, iPhone Safari and PC. 5-minute rounds, most kills wins.
+Menu > Friends > type your name > **Make a room**, then send the link or the 6-letter code. Works between the Android app, iPhone Safari and PC. 5-minute rounds, most kills wins.
 
-- **No game server.** Phones connect directly to each other (WebRTC, one link per pair). The public PeerJS matchmaker only introduces them, and its relay is used when two networks block a direct link. On the same Wi-Fi or hotspot the game data stays between the phones, but the matchmaker still needs internet to connect.
+- **Match server.** Every phone talks to one room on the Ghat Zero server (Cloudflare, see `server/`), so it works across different networks. Everyone needs the same version of the game.
+- **Phone to phone (old way).** Adding `?server=0` to the game link goes back to direct WebRTC links through the public PeerJS matchmaker, with 4-character codes. The two kinds of room cannot see each other.
 - **Lag handling.** 20 position updates a second. Friends are drawn a moment in the past, adjusted to each link's jitter and each phone's frame rate, and predicted ahead when a packet is late. The shooter's screen decides hits; the target checks them.
 - **No Bluetooth.** Safari on iPhone has no Web Bluetooth, and browsers cannot act as the device being connected to.
 - It trusts the players: fine for friends, not cheat-proof for strangers.
 
-Matchmaker and relay addresses are at the top of `www/net.js`. For a public launch, run your own PeerServer and TURN relay instead of the free shared ones.
+The server address is at the top of `www/netsrv.js`.
 
 ## Controls
 

@@ -241,5 +241,12 @@ async function boot(){const st=(t,p)=>{$('ld').textContent=t;$('ldb').style.tran
   try{await st('Compiling shaders',.08);initEngine();signTexture();await st('Painting stone, plaster and rust',.25);if(document.fonts?.load)document.fonts.load('700 62px Teko').catch(()=>{});setQuality(opt.quality);await st('Unpacking the ghats',.45);await loadKit();await st('Loading the rifle',.6);await loadGun();await st('Building Varanasi',.7);buildWorld();await st('Waking the infected',.8);meshes.man=bodyPair('man');meshes.brute=bodyPair('brute');await st('Dressing the players',.9);meshes.kurta=bodyPair('h_kurta');meshes.vest=bodyPair('h_vest');meshes.coat=bodyPair('h_coat');E.canopy=place('Canopy',0,90,-150,0,{dyn:true});E.canopy.hide=true;bakeMap();if(!window.AI)await new Promise(r=>addEventListener('ai',r,{once:true}));hands.r=handMesh(true);hands.l=handMesh(false);await st('Ready',1);
     bindOpts();$('bestM').textContent=G.best.score?`Best: ${G.best.score.toLocaleString()} on wave ${G.best.wave}`:'';E.shadowDirty=true;G.state='menu';document.body.classList.add('ready');document.body.classList.toggle('touch',TOUCH);netBoot()||show('menu');requestAnimationFrame(loop)}
   catch(e){console.error(e);$('ld').textContent='Could not start: '+e.message;$('ldb').parentNode.hidden=true}}
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();$('ld').textContent='The graphics driver reset. Reload the page to continue.';document.body.classList.remove('ready')});
+// Phones take the graphics away from a game left in the background (say, while sharing a room code). Nothing can be drawn after
+// that, so start again once the player is back, and return to the room they were in. At most once every 20 s, then ask for a tap.
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();window.HOLD=true;
+  const again=()=>{try{sessionStorage.setItem('gzlost',Date.now());if(net.on&&net.started)sessionStorage.setItem('gzback',net.code)}catch{}location.reload()};
+  let t=0;try{t=+sessionStorage.getItem('gzlost')||0}catch{}
+  const go=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',go);if(Date.now()-t>20000)return again();
+    show('');$('ld').textContent='Your phone ran out of graphics memory. Close other apps, then tap to continue.';document.body.classList.remove('ready');$('load').addEventListener('click',again)};
+  document.addEventListener('visibilitychange',go);go()});
 boot();
