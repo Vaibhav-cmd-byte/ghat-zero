@@ -3,7 +3,7 @@
 // Stage 1 of the move off phone-to-phone links. Switched on with ?server=1 (or ?server=<address> for testing);
 // without it nothing here runs and Friends mode stays peer-to-peer.
 // Each friend still looks like a "peer" to net.js, but every message goes through one WebSocket to the room on the server.
-{const q=new URLSearchParams(location.search),v=q.get('server'),cfg=(window.NETCFG&&NETCFG.srv)||'__GZ_SERVER__';
+{const q=new URLSearchParams(location.search),v=q.get('server'),cfg0='__GZ_SERVER__',cfg=(window.NETCFG&&NETCFG.srv)||(cfg0.startsWith('__')?'https://ghat-zero.vaibhavsinghthakur27.workers.dev':cfg0);
  const base=v&&/^(https?|wss?):\/\//.test(v)?v:v==='1'&&!cfg.startsWith('__')?cfg:null;
  NET.srvOn=!!base;NET.srv=base?base.replace(/^http/,'ws').replace(/\/$/,''):null;if(base&&!/^wss:|^ws:\/\/(localhost|127\.)/.test(NET.srv))NET.srv=NET.srv.replace(/^ws:/,'wss:')}
 const srv={ws:null,ping:0,pingN:0,tries:0,slot:-1,want:false,lastB:-1,pend:new Map(),pid:''};
