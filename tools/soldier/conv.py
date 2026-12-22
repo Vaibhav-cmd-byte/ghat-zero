@@ -96,5 +96,5 @@ for i in range(n):
   cb+=bytes(c+[ao,0,0,0])
 ib=T.astype('<u4').tobytes()
 js='window.SOLDIER={n:%d,v:"%s",c:"%s",i:"%s"};\n'%(len(T)*3,base64.b64encode(vb).decode(),base64.b64encode(cb).decode(),base64.b64encode(ib).decode())
-open('/home/claude/repo/www/soldier.js','w').write('// soldier outfit + helmet (user-supplied FBX), bound to the 17-bone rig\n'+js)
+open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'../../www/assets/models/soldier.js'),'w').write('// soldier outfit + helmet (user-supplied FBX), bound to the 17-bone rig\n'+js)
 print('js MB',round(len(js)/1e6,2))
