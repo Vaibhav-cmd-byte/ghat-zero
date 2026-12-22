@@ -199,7 +199,7 @@ function flowDir(x,z){const c=cell(x,z),w=W.GX*2;if(c<0)return null;let best=W.d
 // 0 pelvis 1 spine 2 chest 3 neck 4 head | 5 6 7 left arm | 8 9 10 right arm | 11 12 13 left leg | 14 15 16 right leg
 const PAR=[-1,0,1,2,3,2,5,6,2,8,9,0,11,12,0,14,15];
 const J=[[0,.95,0],[0,1.07,0],[0,1.24,-.01],[0,1.47,-.015],[0,1.555,0],[.185,1.42,-.01],[.235,1.145,-.02],[.262,.90,.015],[-.185,1.42,-.01],[-.235,1.145,-.02],[-.262,.90,.015],[.095,.93,0],[.108,.50,.012],[.115,.085,-.02],[-.095,.93,0],[-.108,.50,.012],[-.115,.085,-.02]];
-function bodyMesh(kind,L=1){const f=kind==='brute'?1.34:1,man=/^h_/.test(kind),sk={v:[],c:[],i:[]},p=[],c=(n,m,a,b,r,r2,k)=>p.push({t:'c',n,m,a,b,r,r2,k}),e=(n,m,a,b,k)=>p.push({t:'e',n,m,a,b,k});const t=x=>[x[0]*(1+(f-1)*.45),x[1],x[2]];
+function bodyMesh(kind,L=1){const f=kind==='brute'?1.34:1;if(E.bod)return{...skinVAO(E.bod[kind+L]),f};const man=/^h_/.test(kind),sk={v:[],c:[],i:[]},p=[],c=(n,m,a,b,r,r2,k)=>p.push({t:'c',n,m,a,b,r,r2,k}),e=(n,m,a,b,k)=>p.push({t:'e',n,m,a,b,k});const t=x=>[x[0]*(1+(f-1)*.45),x[1],x[2]];
   // m: 0 skin 1 shirt 2 trousers 3 hair/shoes 4 eyes
   e(2,1,[0,1.31,-.008],[.165*f,.165,.112*f],.05);e(1,1,[0,1.10,.012],[.140*f,.17,.104*f*f],.06);c(2,1,[.07,1.405,-.02],t([.165,1.405,-.02]),.066*f,.062*f,.05);c(2,1,[-.07,1.405,-.02],t([-.165,1.405,-.02]),.066*f,.062*f,.05);c(1,1,[-.045*f,.935,.005],[.045*f,.935,.005],.112*f,.112*f,.03);
   c(3,0,[0,1.38,-.02],[0,1.56,.0],.058*f,.052*f,.02);c(2,1,[-.045,1.448,-.018],[.045,1.448,-.018],.052,.052,.03);
@@ -234,7 +234,7 @@ function bodyMesh(kind,L=1){const f=kind==='brute'?1.34:1,man=/^h_/.test(kind),s
 function bodyPair(k){const a=bodyMesh(k);a.lo=bodyMesh(k,2);return a}
 const mixv=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 // ---- first person gloves, in the rifle model's own units (1 unit = 2 cm) ---------
-function handMesh(right){const p=[],q=(m,a,b,r,r2,k=.35)=>p.push({t:'c',n:0,m,a,b,r,r2,k});let lo,hi;
+function handMesh(right){if(E.bod)return skinVAO(E.bod[right?'handr':'handl']);const p=[],q=(m,a,b,r,r2,k=.35)=>p.push({t:'c',n:0,m,a,b,r,r2,k});let lo,hi;
   if(right){q(1,[-.75,4.1,2.6],[-.95,1.9,1.7],1.25,1.2);q(1,[-1.2,3.9,3.6],[-1.3,1.6,2.6],1.0,.95);q(1,[-.3,4.5,2.0],[-.4,3,1.6],1.0,1.0);
     for(const[y,z,l]of[[3.75,5.9,0],[2.4,5.45,.05],[1.05,4.95,.15]]){q(1,[-1.65,y+.1,z-2.6],[-1.45,y,z-.1],.74,.7,.2);q(1,[-1.45,y,z-.1],[.9-l,y-.05,z+.35],.7,.66,.2);q(1,[.9-l,y-.05,z+.35],[1.75-l,y-.1,z-1.1],.64,.55,.2)}
     q(1,[-1.6,4.9,3.4],[-1.65,5.75,6.2],.72,.62,.25);q(1,[-1.65,5.75,6.2],[-.55,5.7,7.9],.6,.5,.2);q(1,[-.4,4.9,2.2],[1.45,5.3,2.8],.72,.62,.3);q(1,[1.45,5.3,2.8],[1.75,5.35,4.6],.6,.5,.2);

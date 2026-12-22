@@ -55,7 +55,7 @@ function steer(c,tx,tz,sp,dt){let dx=tx-c.x,dz=tz-c.z,L=Math.hypot(dx,dz)||1;dx/
 function followPath(c,sp,dt){if(!c.path||!c.path.length)return true;while(c.path.length>1&&Math.hypot(c.path[0].x-c.x,c.path[0].z-c.z)<.9)c.path.shift();const q=c.path[0],L=steer(c,q.x,q.z,sp,dt);if(c.path.length===1&&L<.6){c.path=null;return true}return false}
 function crowdTick(dt){calmT+=dt;if(!crowdOn()){if(crowd.length&&G.state!=='play')crowd=[];return}crowdSetup();
   // keep about 22 people around you; refill out of sight, recycle the far ones
-  const live=crowd.filter(c=>c.st!=='safe');if(calmT>20&&live.length<CROWD_N&&!pl.air&&Math.random()<dt*3){const p=spawnPoint(crowd.length>0);if(p){const c=mkCiv(p);crowd.push(c);calmNext(c)}}
+  const live=crowd.filter(c=>c.st!=='safe');if(calmT>20&&live.length<(E.lite?12:CROWD_N)&&!pl.air&&Math.random()<dt*3){const p=spawnPoint(crowd.length>0);if(p){const c=mkCiv(p);crowd.push(c);calmNext(c)}}
   if(calmT>20)crowd=crowd.filter(c=>c.keep?c.st!=='safe':!(c.st==='safe'||(c.st!=='down'&&Math.hypot(c.x-pl.x,c.z-pl.z)>70)));
   for(let n=0;n<3&&crowdQ.length;n++){const[c,x,z,run]=crowdQ.shift();if(!crowd.includes(c))continue;const p=findPath(c.x,c.z,x,z,run?9000:5000);c.path=p&&p.length?p:null;if(!c.path){if(run)c.exitTry=(c.exitTry||0)+1;else{c.st='idle';c.tm=rnd(1,3)}}}
   for(const c of crowd){c.t+=dt;const ox=c.x,oz=c.z;c.tm-=dt;

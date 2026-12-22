@@ -168,12 +168,12 @@ function kashiTick(dt){if(G.state!=='play'||G.bench){KS.dyn=[];return}if(typeof 
   if(E.night&&!KS.aarti&&!KS.aartiDone&&KS.mt>(isHunt()?62:75))startAarti();
   // aarti: priests swing big flames, bells, the ghat heals
   const a=KS.aarti;if(a){a.t+=dt;if(a.t>a.dur)endAarti();else{const pts=a.pr.filter(c=>c.st==='priest'&&c.J).map(c=>c.J[7]);if(!pts.length)for(const s of KS.stands)pts.push([s.x+Math.sin(E.time*2.2+s.x)*.4,s.y+1.9+Math.cos(E.time*2.2+s.x)*.4,s.z+.2]);
-      for(const p of pts){for(let i=0;i<dt*42;i++)part({x:p[0]+rnd(-.12,.12),y:p[1]+.12,z:p[2]+rnd(-.12,.12),vx:rnd(-.25,.25),vy:rnd(.7,1.4),vz:rnd(-.25,.25),dr:.8,l:rnd(.3,.55),s0:.15,s1:.03,r:7,gc:3,b:.8,a:.95,k:2});KS.dyn.push([p[0],p[1]+.3,p[2],12,22,10,3])}
+      for(const p of pts){for(let i=0;i<dt*(E.lite?16:42);i++)part({x:p[0]+rnd(-.12,.12),y:p[1]+.12,z:p[2]+rnd(-.12,.12),vx:rnd(-.25,.25),vy:rnd(.7,1.4),vz:rnd(-.25,.25),dr:.8,l:rnd(.3,.55),s0:.15,s1:.03,r:7,gc:3,b:.8,a:.95,k:2});KS.dyn.push([p[0],p[1]+.3,p[2],12,22,10,3])}
       if(Math.random()<dt*2.6)ksnd.bell(rnd(-9,9),-10,rnd(.85,1.25));if(Math.random()<dt*.45)ksnd.big(0,-11);KS.beat-=dt;if(KS.beat<0){KS.beat=.62;ksnd.dhol(0,-13,KS.step++%4===2)}
       if(KS.snd.drone){const[,g]=pan(0,-12);KS.snd.drone.g.gain.setTargetAtTime(.06*g+.004,A.c.currentTime,.3)}
       if(!gone()&&pl.z>-42&&Math.abs(pl.x)<45&&pl.hp<100&&pl.down<=0){pl.hp=Math.min(100,pl.hp+dt*6);hudK=''}}}
   // holi cloud
-  const h=KS.holi;if(h){h.t+=dt;if(h.t>h.life)endHoli();else{const k=h.t<2?h.t/2:h.t>h.life-3?(h.life-h.t)/3:1;for(let i=0;i<dt*46*k;i++){const a2=rnd(6.283),r=Math.sqrt(Math.random())*h.R,c=HC[Math.floor(rnd(HC.length))];part({x:h.x+Math.cos(a2)*r,y:h.y+rnd(.2,2.6),z:h.z+Math.sin(a2)*r,vx:rnd(-.5,.5),vy:rnd(.05,.4),vz:rnd(-.5,.5),dr:.35,l:rnd(2.6,4),s0:rnd(.9,1.5),s1:rnd(2.2,3.4),r:c[0],gc:c[1],b:c[2],a:.6,k:0})}
+  const h=KS.holi;if(h){h.t+=dt;if(h.t>h.life)endHoli();else{const k=h.t<2?h.t/2:h.t>h.life-3?(h.life-h.t)/3:1;for(let i=0;i<dt*(E.lite?22:46)*k;i++){const a2=rnd(6.283),r=Math.sqrt(Math.random())*h.R,c=HC[Math.floor(rnd(HC.length))];part({x:h.x+Math.cos(a2)*r,y:h.y+rnd(.2,2.6),z:h.z+Math.sin(a2)*r,vx:rnd(-.5,.5),vy:rnd(.05,.4),vz:rnd(-.5,.5),dr:.35,l:rnd(2.6,4),s0:rnd(.9,1.5),s1:rnd(2.2,3.4),r:c[0],gc:c[1],b:c[2],a:.6,k:0})}
       const d=Math.hypot(pl.x-h.x,pl.z-h.z),e=$('holi');if(e)e.style.opacity=(clamp((h.R*.95-d)/4,0,1)*.6*k).toFixed(3)}}
   // procession: walk, drum, throw marigold
   const Y=KS.yatra;if(Y){Y.t+=dt;const live=Y.mem.filter(c=>c.st==='march'&&crowd.includes(c));if(live.length<5||Y.s>Y.len||Y.t>110)endYatra();else{Y.s+=dt*1.15;
@@ -191,7 +191,7 @@ function kashiTick(dt){if(G.state!=='play'||G.bench){KS.dyn=[];return}if(typeof 
 // ---- lights and glows the renderer picks up every frame
 function kashiLights(L,C){const cp=camF?camF.pos:[pl.x,pl.y,pl.z],cand=[];W.fires.forEach((f,i)=>{const k=1+.22*Math.sin(E.time*13+i*2)+.14*Math.sin(E.time*31+i);cand.push([f[0],f[1]+.45,f[2],9,4.6*k,1.9*k,.5*k])});
   if(E.night){for(const l of W.lamps)cand.push([l.x,l.y,l.z,l.R,l.c[0],l.c[1],l.c[2]]);for(const l of KS.dyn){const k=1+.18*Math.sin(E.time*15+l[0]);cand.push([l[0],l[1],l[2],l[3],l[4]*k,l[5]*k,l[6]*k])}}
-  for(const c of cand)c.d=Math.hypot(c[0]-cp[0],c[1]-cp[1],c[2]-cp[2]);cand.sort((a,b)=>a.d-b.d);const n=E.night?6:2,cut=cand[n]?cand[n].d:1e9;
+  for(const c of cand)c.d=Math.hypot(c[0]-cp[0],c[1]-cp[1],c[2]-cp[2]);cand.sort((a,b)=>a.d-b.d);const n=E.lite?2:E.night?6:2,cut=cand[n]?cand[n].d:1e9;
   for(let i=0;i<n&&i<cand.length;i++){const c=cand[i],f=clamp((cut-c.d)/6,0,1);if(f<=0)continue;L.set([c[0],c[1],c[2],c[3]],8+i*4);C.set([c[4]*f,c[5]*f,c[6]*f],6+i*3)}}
 function kashiGlow(add,dt){if(!E.night||!camF)return;const c=camF.pos,f=camF.fwd;let n=0;const g=(x,y,z,s,r,gg,b)=>{const dx=x-c[0],dy=y-c[1],dz=z-c[2],d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>150||(dx*f[0]+dy*f[1]+dz*f[2])<-2)return;add(x,y,z,s*(1+d*.015),r,gg,b,1,0,0,0,4+(n++%97)/100)};
   for(const l of W.lamps)g(l.x,l.y,l.z,l.gs,l.gc[0],l.gc[1],l.gc[2]);for(const w of W.glows){const k=w.f?1+.25*Math.sin(E.time*14+w.x*7):1;g(w.x,w.y,w.z,w.s,w.c[0]*k,w.c[1]*k,w.c[2]*k)}

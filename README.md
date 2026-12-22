@@ -110,3 +110,9 @@ About every third building on the main bazaar street is a 3-storey house (`Ghar_
 ## Crowd and breakable stalls
 
 `www/crowd.js`: about 22 people near you walk, browse stalls, sit on benches and squat on the ghat. Any gunshot or blast nearby makes them freeze, duck, then run to a safe exit (galis, road ends, walk-in house doors) or hide behind cover, each on their own timing, route and lane. Hitting one costs 20 Aura; people who reach safety near you, or after you clear enemies near them, give 8 (offline only). Online, only the panic trigger is sent. Veg carts, chai stalls, matka stacks, benches, chowkis and umbrellas break under fire and reset each round (synced online).
+
+## Lite graphics (iPhones and small phones)
+
+`Auto` picks **Lite** on every iPhone and iPad, on phones that report 3 GB of memory or less, and on any phone where the page was killed while starting. Lite uses `#ifdef LITE` shaders (4 lights, one shadow tap, no normal maps), 256 px textures (`www/tex/lite-*.jpg`), smaller shadow maps and render size, a smaller crowd, and compiles its shaders one at a time. If it still crashes or runs slowly it goes lighter by itself. Lite is fixed at start, so switching to or from it reloads the page.
+
+`www/bodies.bin` holds the character bodies and gloves, sculpted ahead of time by `node tools/bodies/bake.js`. Run it again after changing `bodyMesh`, `handMesh` or `netMesh` in `www/world.js`.

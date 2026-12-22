@@ -1,0 +1,10 @@
+// Sculpts the character bodies and gloves once with the game's own code and saves them as www/bodies.bin, so phones skip that work.
+// Run again after changing bodyMesh, handMesh or netMesh in www/world.js:  node tools/bodies/bake.js   (needs playwright)
+const http=require('http'),fs=require('fs'),path=require('path');let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
+const root=path.join(__dirname,'../../www');
+(async()=>{const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=path.join(root,u==='/'?'index.html':u);if(u==='/bodies.bin'||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':f.endsWith('.js')?'text/javascript':f.endsWith('.html')?'text/html':'image/jpeg'});fs.createReadStream(f).pipe(r)}).listen(0);
+const b=await pw.chromium.launch({executablePath:process.env.CHROME||(fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage();await p.goto(`http://127.0.0.1:${srv.address().port}/`);await p.waitForFunction(()=>document.body.classList.contains('ready'),null,{timeout:240000});
+const s=await p.evaluate(()=>{window.HOLD=true;E.bod=null;const cap=[],keep=skinVAO;skinVAO=k=>{cap.push([new Uint8Array(k.v),new Uint8Array(k.c),new Uint8Array(new Uint32Array(k.i).buffer)]);return{}};for(const k of['man','brute','h_kurta','h_vest','h_coat']){bodyMesh(k,1);bodyMesh(k,2)}handMesh(true);handMesh(false);skinVAO=keep;
+ const h=new Uint32Array(37);h[0]=0x31425a47;cap.forEach((c,i)=>h.set([c[0].length,c[1].length,c[2].length/4],1+i*3));const all=[new Uint8Array(h.buffer),...cap.flat()];if(all.some(a=>a.length%4))throw Error('align');let o='';for(const a of all)for(let i=0;i<a.length;i+=30000)o+=String.fromCharCode(...a.subarray(i,i+30000));return btoa(o)});
+fs.writeFileSync(root+'/bodies.bin',require('zlib').gzipSync(Buffer.from(s,'base64'),{level:9}));console.log('bodies.bin',fs.statSync(root+'/bodies.bin').size);await b.close();process.exit()})().catch(e=>{console.error(e);process.exit(1)});

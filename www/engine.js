@@ -33,7 +33,11 @@ const E={}; // engine state
 const NORIM=new Float32Array(4);
 
 // ---- GLSL ------------------------------------------------------------------
-const HEAD='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
+// Lite: iPhones and small phones get simpler shaders, smaller textures and a gentler start (chosen once, at boot)
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+E.lite=false;E.nl=8;
+const HEAD0='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
+const HEAD=()=>HEAD0+(E.lite?'#define LITE\n':'')+`#define NL ${E.nl}\n`;
 const SKY=`
 uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uCam;uniform float uT;uniform float uNt;
 vec3 skyCol(vec3 d){float h=max(d.y,0.),s=max(dot(d,uSun),0.);
@@ -44,14 +48,20 @@ vec3 fogIt(vec3 c,vec3 P){vec3 v=P-uCam;float d=length(v);v/=d;float f=1.-exp(-d
  return mix(c,skyCol(normalize(vec3(v.x,.03+max(v.y,0.)*.6,v.z))),clamp(f,0.,.97));}
 `;
 const LIT=SKY+`
-uniform sampler2DShadow uShS,uShD;uniform mat4 uMS,uMD;uniform vec4 uLP[8];uniform vec3 uLC[8];uniform float uHi;
-float shadow(vec3 P,vec3 N){vec3 q=P+N*.05;vec4 a=uMS*vec4(q,1.);a.xyz=a.xyz*.5+.5;float s=0.;vec2 t=1.1/vec2(textureSize(uShS,0));
+uniform sampler2DShadow uShS,uShD;uniform mat4 uMS,uMD;uniform vec4 uLP[NL];uniform vec3 uLC[NL];uniform float uHi;
+float shadow(vec3 P,vec3 N){vec3 q=P+N*.05;vec4 a=uMS*vec4(q,1.);a.xyz=a.xyz*.5+.5;float s=0.;
+#ifdef LITE
+ if(all(greaterThan(a.xyz,vec3(0.)))&&all(lessThan(a.xyz,vec3(1.)))){s=texture(uShS,vec3(a.xy,a.z-.0012));vec2 ef=abs(a.xy-.5)*2.;s=mix(s,1.,smoothstep(.88,1.,max(ef.x,ef.y)));}else s=1.;
+ vec4 b=uMD*vec4(q,1.);b.xyz=b.xyz*.5+.5;if(all(greaterThan(b.xyz,vec3(0.)))&&all(lessThan(b.xyz,vec3(1.))))s*=texture(uShD,vec3(b.xy,b.z-.002));
+#else
+ vec2 t=1.1/vec2(textureSize(uShS,0));
  if(all(greaterThan(a.xyz,vec3(0.)))&&all(lessThan(a.xyz,vec3(1.)))){a.z-=.0006;
   if(uHi>.5){for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(uShS,vec3(a.xy+vec2(i,j)*t,a.z));s/=9.;}
   else s=.25*(texture(uShS,vec3(a.xy+t*vec2(.5,.8),a.z))+texture(uShS,vec3(a.xy+t*vec2(-.8,.5),a.z))+texture(uShS,vec3(a.xy+t*vec2(.8,-.5),a.z))+texture(uShS,vec3(a.xy+t*vec2(-.5,-.8),a.z)));
  vec2 ef=abs(a.xy-.5)*2.;s=mix(s,1.,smoothstep(.88,1.,max(ef.x,ef.y)));}else s=1.;
  vec4 b=uMD*vec4(q,1.);b.xyz=b.xyz*.5+.5;if(all(greaterThan(b.xyz,vec3(0.)))&&all(lessThan(b.xyz,vec3(1.)))){vec2 u=.9/vec2(textureSize(uShD,0));b.z-=.0015;
   s*=.25*(texture(uShD,vec3(b.xy+u,b.z))+texture(uShD,vec3(b.xy-u,b.z))+texture(uShD,vec3(b.xy+vec2(u.x,-u.y),b.z))+texture(uShD,vec3(b.xy+vec2(-u.x,u.y),b.z)));}
+#endif
  return s;}
 vec3 shade(vec3 al,float ro,float me,vec3 N,vec3 P,float ao,float wrap){vec3 V=normalize(uCam-P),H=normalize(V+uSun);float nl=dot(N,uSun),nv=max(dot(N,V),.03);
  float sh=nl>-wrap?shadow(P,N):0.;vec3 F0=mix(vec3(.04),al,me),df=al*(1.-me);
@@ -60,8 +70,13 @@ vec3 shade(vec3 al,float ro,float me,vec3 N,vec3 P,float ao,float wrap){vec3 V=n
  vec3 F=F0+(1.-F0)*pow(1.-vh,5.);vec3 c=uSunC*sh*(df*d/3.1416*2.6+F*min(D*G*nll,14.));
  vec3 am=mix(vec3(.30,.21,.14),vec3(.42,.46,.54),N.y*.5+.5);am+=vec3(.34,.20,.09)*max(dot(N,normalize(vec3(uSun.x,.1,uSun.z))),0.)*.8;
  c+=df*am*ao*.92*mix(vec3(1.),vec3(.16,.19,.27),uNt);
+
+#ifdef LITE
+ c+=df*ao*vec3(.05,.06,.09)*uNt+(me>.3?al*skyCol(normalize(reflect(-V,N)))*ao*.7:vec3(0.));
+#else
  vec3 R=reflect(-V,N);vec3 fr=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=skyCol(normalize(mix(R,N,a*.8)))*fr*ao*(1.-ro*.55)*smoothstep(-.35,.25,R.y+.1);
- for(int i=0;i<8;i++){if(uLC[i].r+uLC[i].g<=0.)continue;vec3 L=uLP[i].xyz-P;float r=length(L);L/=r;float at=pow(clamp(1.-pow(r/uLP[i].w,4.),0.,1.),2.)/(r*r+.35);
+#endif
+ for(int i=0;i<NL;i++){if(uLC[i].r+uLC[i].g<=0.)continue;vec3 L=uLP[i].xyz-P;float r=length(L);L/=r;float at=pow(clamp(1.-pow(r/uLP[i].w,4.),0.,1.),2.)/(r*r+.35);
   c+=uLC[i]*at*(df*max(dot(N,L),0.)*.8+F0*pow(max(dot(N,normalize(L+V)),0.),mix(80.,6.,ro))*.8);}
  return c;}
 vec3 bump(vec3 N,vec3 P,vec2 uv,vec2 n){vec3 dx=dFdx(P),dy=dFdy(P);vec2 ux=dFdx(uv),uy=dFdy(uv);vec3 a=cross(dy,N),b=cross(N,dx);vec3 T=a*ux.x+b*uy.x,B=a*ux.y+b*uy.y;
@@ -80,7 +95,11 @@ else{vec4 a=texture(uTA,vec3(vU*vB.z,vA.w)),b=texture(uTB,vec3(vU*vB.z,vA.w));ve
  float gr=N.y;if(vB.w>0.){ // ground: damp patches near the river, dust elsewhere
   float w=smoothstep(.50,.62,mc.g+(vP.y<-9.5?.5:0.))*vB.w;al*=1.-.5*w;ro=mix(ro,.16,w*step(.3,gr));b.xy=mix(b.xy,vec2(.5),w*.75);
  }else{al*=mix(.62,1.,smoothstep(-.05,.9,vP.y+mc.b*.5))*(gr<.4?1.:.92);}
- if(vB.w>=0.)N=bump(N,vP,vU,(b.xy*2.-1.)*1.25);else al*=.55+.75*fract(sin(dot(floor(vU*3.),vec2(12.9,78.2)))*437.5);}
+ if(vB.w>=0.){
+#ifndef LITE
+ N=bump(N,vP,vU,(b.xy*2.-1.)*1.25);
+#endif
+ }else al*=.55+.75*fract(sin(dot(floor(vU*3.),vec2(12.9,78.2)))*437.5);}
 vec3 c=shade(al,ro,me,N,vP,ao,vB.w<0.?.45:0.);o=vec4(fogIt(c,vP),1.);}`];
 S.depth=[`layout(location=0)in vec3 aP;uniform mat4 uVP,uM;void main(){gl_Position=uVP*uM*vec4(aP/600.,1.);}`,`void main(){}`];
 const SKIN=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aB;layout(location=3)in vec4 aW;layout(location=4)in vec4 aC;layout(location=5)in vec2 aE;
@@ -90,9 +109,14 @@ S.skin=[SKIN+`out vec3 vP,vN,vL,vLN;out vec4 vC;out vec2 vE;void main(){mat4x3 m
 LIT+`in vec3 vP,vN,vL,vLN;in vec4 vC;in vec2 vE;uniform sampler2DArray uTA,uTB;uniform vec3 uPal[4];uniform vec4 uSeed;uniform vec4 uCut;uniform vec4 uRim;uniform float uLScale;out vec4 o;
 void main(){if(uCut.z>0.&&length((gl_FragCoord.xy-uCut.xy)/uCut.w)<uCut.z)discard;vec3 N=normalize(vN),w=abs(normalize(vLN));w=pow(w,vec3(4.));w/=w.x+w.y+w.z;vec3 q=vL*uLScale;
  float m=max(max(vC.x,vC.y),max(vC.z,vC.w));int id=vC.x>=m?0:vC.y>=m?1:vC.z>=m?2:3;float ly=id==0?12.:9.;float s=id==0?1.6:1.1;
+
+#ifdef LITE
+ vec4 a=texture(uTA,vec3((w.x>w.z?q.zy:q.xy)*s,ly)),b=vec4(.5);vec3 n1=texture(uTB,vec3(q.xy*.42+uSeed.xy,13.)).rgb,n2=n1.gbr;
+#else
  vec4 a=texture(uTA,vec3(q.zy*s,ly))*w.x+texture(uTA,vec3(q.xz*s,ly))*w.y+texture(uTA,vec3(q.xy*s,ly))*w.z;
  vec4 b=texture(uTB,vec3(q.zy*s,ly))*w.x+texture(uTB,vec3(q.xz*s,ly))*w.y+texture(uTB,vec3(q.xy*s,ly))*w.z;
  vec3 n1=texture(uTB,vec3(q.xy*.42+uSeed.xy,13.)).rgb,n2=texture(uTB,vec3(q.zy*1.7+q.x*.6+uSeed.yx,13.)).rgb;
+#endif
  vec3 al=uPal[id]*(a.g*a.g*4.);float ro=id==0?.52:.85;if(id==0){al*=mix(vec3(1.),vec3(.62,.72,.62),smoothstep(.45,.7,n1.r));al=mix(al,vec3(.17,.05,.045),smoothstep(.66,.76,n2.g)*.6*uSeed.w);}
  float dirt=smoothstep(.42,.66,n1.g);al=mix(al,vec3(.10,.075,.05),dirt*.55*uSeed.w);
  float bl=smoothstep(.62,.72,n2.r+(id==1?.03:id==0?-.03:-.05))*uSeed.w;al=mix(al,vec3(.05,.010,.007),bl*.8);ro=mix(ro,.32,bl*.7);
@@ -126,7 +150,7 @@ void main(){int k=gl_VertexID/6,c=gl_VertexID%6;vec2 q=c==0?vec2(-1,0):c==1||c==
  float h=q.y*aC.w*(.7+.3*fract(float(k)*.37+aP.w)),b=h*h*(.35+.12*float(k));float w=sin(uT*1.7+aP.x*.35+aP.z*.22)*.10+sin(uT*3.1+aP.x*1.3)*.035;vec3 p=aP.xyz+vec3(d.x*(float(k)*.055+b)+s.x*q.x*.028+w*h,h,d.y*(float(k)*.055+b)+s.y*q.x*.028+w*h*.6);
  vP=p;vH=q.y;vC=aC.rgb;gl_Position=uVP*vec4(p,1.);}`,
 LIT+`in vec3 vP;in vec3 vC;in float vH;out vec4 o;void main(){vec3 N=normalize(vec3(uSun.x*.35,1.,uSun.z*.35));float s=shadow(vP,vec3(0.,1.,0.));vec3 v=normalize(vP-uCam);vec3 al=vC*mix(.35,1.15,vH);
- vec3 c=al*(uSunC*s*(.62+.9*pow(max(dot(v,uSun),0.),4.))+vec3(.40,.40,.42)*mix(.35,1.,vH)*mix(1.,.18,uNt));for(int i=0;i<8;i++){vec3 L=uLP[i].xyz-vP;float r=length(L);c+=uLC[i]*al*.6*pow(clamp(1.-r/max(uLP[i].w,.01),0.,1.),2.)/(r*r+.5);}o=vec4(fogIt(c,vP),1.);}`];
+ vec3 c=al*(uSunC*s*(.62+.9*pow(max(dot(v,uSun),0.),4.))+vec3(.40,.40,.42)*mix(.35,1.,vH)*mix(1.,.18,uNt));for(int i=0;i<NL;i++){vec3 L=uLP[i].xyz-vP;float r=length(L);c+=uLC[i]*al*.6*pow(clamp(1.-r/max(uLP[i].w,.01),0.,1.),2.)/(r*r+.5);}o=vec4(fogIt(c,vP),1.);}`];
 S.zone=[`uniform mat4 uVP;uniform vec4 uZ;out vec3 vP;out vec2 vU;void main(){int i=gl_VertexID/2,j=gl_VertexID%2;float a=float(i)/96.*6.28318;vP=vec3(uZ.x+cos(a)*uZ.z,uZ.w>.5?uZ.w-10.+float(j)*(uZ.z<.8?26.:13.):float(j)*75.-15.,uZ.y+sin(a)*uZ.z);vU=vec2(a*uZ.z,vP.y);gl_Position=uVP*vec4(vP,1.);}`,
 `uniform vec3 uCam;uniform float uT,uNt;uniform vec4 uZ;uniform sampler2DArray uTB;in vec3 vP;in vec2 vU;out vec4 o;void main(){if(uZ.w>.5){float h=(vP.y-(uZ.w-10.))/(uZ.z<.8?26.:13.);float g=pow(1.-h,1.8)*(uZ.z<.8?.5:.16)*smoothstep(1.5,5.,length(vP-uCam))*(.8+.2*sin(uT*3.+vP.y*2.));o=vec4(vec3(2.4,1.45,.35)*g,g*.25);return;}float n=texture(uTB,vec3(vU*.045+vec2(uT*.012,-uT*.03),13.)).r,m=texture(uTB,vec3(vU*.13+vec2(-uT*.02,-uT*.05),13.)).g;float d=length(vP-uCam);
  float a=smoothstep(.42,.75,n*.6+m*.4)*.55+.13;if(uZ.w<-.5)a*=smoothstep(7.,1.,vP.y)*smoothstep(26.,9.,d);a*=smoothstep(60.,5.,vP.y)*smoothstep(.5,7.,d)*mix(1.,.3,smoothstep(25.,120.,d));a*=mix(1.,.07+.93*smoothstep(55.,10.,d),uNt);vec3 c=mix(vec3(.75,.05,.12),vec3(1.7,.32,.16),smoothstep(.5,.8,m));o=vec4(c*a,a*.72);}`];
@@ -211,13 +235,13 @@ void main(){vec2 u=gl_FragCoord.xy/uRes;if(uL>12.5&&uL<13.5){o=vec4(F(u,4,1)*1.2
  float h=S(u);vec3 c=col;vec4 k=hh;if(uO<.5){o=vec4(clamp(c,0.,1.),k.z);return;}
  float e=1./uRes.x;float x=S(u+vec2(e,0.)),y=S(u+vec2(0.,e)),x2=S(u-vec2(e,0.)),y2=S(u-vec2(0.,e));float s=uRes.x*.012;vec3 n=normalize(vec3((x2-x)*s,(y2-y)*s,1.));
  float d=4.*e;float cv=h-(S(u+vec2(d,0.))+S(u-vec2(d,0.))+S(u+vec2(0.,d))+S(u-vec2(0.,d)))*.25;o=vec4(n.xy*.5+.5,k.y,clamp(.88+cv*2.2,.25,1.));}`];
-S.bake=[QUAD+`gl_Position=vec4(p,0.,1.);}`,`uniform sampler2D uS,uSoft;uniform float uL;out vec4 o;void main(){int l=int(uL+.5);ivec2 q=ivec2(gl_FragCoord.xy)+ivec2(l%4,l/4)*512;o=vec4(texelFetch(uS,q,0).rgb,texelFetch(uSoft,q,0).r);}`];
+S.bake=[QUAD+`gl_Position=vec4(p,0.,1.);}`,`uniform sampler2D uS,uSoft;uniform float uL;out vec4 o;void main(){int l=int(uL+.5);ivec2 q=ivec2(gl_FragCoord.xy)+ivec2(l%4,l/4)*(textureSize(uS,0).x/4);o=vec4(texelFetch(uS,q,0).rgb,texelFetch(uSoft,q,0).r);}`];
 S.blit=[QUAD+`gl_Position=vec4(p,0.,1.);}`,`uniform sampler2D uS;uniform vec2 uRes;out vec4 o;void main(){o=texture(uS,gl_FragCoord.xy/uRes);}`];
 
 // ---- programs --------------------------------------------------------------
 const P={};
 const compileOne=k=>compileAll([k]);
-function compileAll(keys=Object.keys(S).filter(k=>k!=='tex')){const tmp=[];for(const k of keys){const p=gl.createProgram();S[k].forEach((s,i)=>{const h=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(h,HEAD+s);gl.compileShader(h);gl.attachShader(p,h);p['s'+i]=h});gl.linkProgram(p);tmp.push([k,p])}
+function compileAll(keys=Object.keys(S).filter(k=>k!=='tex')){const tmp=[];for(const k of keys){const p=gl.createProgram();S[k].forEach((s,i)=>{const h=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(h,HEAD()+s);gl.compileShader(h);gl.attachShader(p,h);p['s'+i]=h});gl.linkProgram(p);tmp.push([k,p])}
   for(const[k,p]of tmp){if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(k+': '+(gl.getShaderInfoLog(p.s0)||'')+(gl.getShaderInfoLog(p.s1)||'')+gl.getProgramInfoLog(p));
     const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i),nm=a.name.replace('[0]','');u[nm]=gl.getUniformLocation(p,a.name)}P[k]={p,u}}}
 const UNIT={uShS:0,uShD:1,uTA:2,uTB:3,uMat:4,uSg:5,uTex:6,uC:7,uBl:8,uA:9,uD:10,uS:11,uSoft:12};
@@ -230,28 +254,28 @@ function lightUniforms(u){const c=E.cam;if(u.uSun)gl.uniform3fv(u.uSun,E.sun);if
 
 // ---- textures --------------------------------------------------------------
 // the ready-made textures; without them (a very old cache) the heavy shader fills in
-async function loadBaked(){const one=n=>new Promise((r,j)=>{const im=new Image();im.onload=()=>im.naturalWidth===2048?r(im):j(Error('size'));im.onerror=()=>j(Error(n));im.src='tex/'+n+'.jpg'});try{E.baked=await Promise.all(['a','ax','b','bx'].map(one))}catch(e){console.warn('textures',e);E.baked=null}}
-function bakedTextures(){const N=16,sz=512,ex=gl.getExtension('EXT_texture_filter_anisotropic'),fb=gl.createFramebuffer();if(E.ta){gl.deleteTexture(E.ta);gl.deleteTexture(E.tb)}
+async function loadBaked(){const one=n=>new Promise((r,j)=>{const im=new Image();im.onload=()=>im.naturalWidth===(E.lite?1024:2048)?r(im):j(Error('size'));im.onerror=()=>j(Error(n));im.src='tex/'+(E.lite?'lite-':'')+n+'.jpg'});try{if(E.lite){E.baked=[];for(const n of['a','ax','b','bx'])E.baked.push(await one(n));return}E.baked=await Promise.all(['a','ax','b','bx'].map(one))}catch(e){console.warn('textures',e);E.baked=null}}
+function bakedTextures(sz){const N=16,ex=gl.getExtension('EXT_texture_filter_anisotropic'),fb=gl.createFramebuffer();if(E.ta){gl.deleteTexture(E.ta);gl.deleteTexture(E.tb)}
   const up=(im,unit)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.BROWSER_DEFAULT_WEBGL);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);return t};
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);const u=use('bake');gl.bindVertexArray(E.nov);
-  [E.ta,E.tb]=[0,1].map(o=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,10,gl.RGBA8,sz,sz,N);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  [E.ta,E.tb]=[0,1].map(o=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(sz)+1,gl.RGBA8,sz,sz,N);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const c=up(E.baked[o*2],UNIT.uS),x=up(E.baked[o*2+1],UNIT.uSoft);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,sz,sz);
     for(let l=0;l<N;l++){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,l);gl.uniform1f(u.uL,l);gl.drawArrays(gl.TRIANGLES,0,3)}
-    gl.deleteTexture(c);gl.deleteTexture(x);gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);if(ex)gl.texParameterf(gl.TEXTURE_2D_ARRAY,ex.TEXTURE_MAX_ANISOTROPY_EXT,4);return t});gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb)}
+    gl.deleteTexture(c);gl.deleteTexture(x);gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);if(ex)gl.texParameterf(gl.TEXTURE_2D_ARRAY,ex.TEXTURE_MAX_ANISOTROPY_EXT,E.lite?2:4);return t});gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);if(E.lite){for(const i of E.baked)i.src='';E.baked=null}}
 // wait until the graphics chip has really finished what it was given (at most 15 s), so the loading screen tells the truth
 async function gpuDone(){if(!gl||gl.isContextLost())return;const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);if(!s)return;gl.flush();const t=performance.now();while(performance.now()-t<15000){const r=gl.clientWaitSync(s,0,0);if(r===gl.ALREADY_SIGNALED||r===gl.CONDITION_SATISFIED||r===gl.WAIT_FAILED)break;await new Promise(r=>setTimeout(r,8))}gl.deleteSync(s)}
-function makeTextures(sz){if(sz<=512&&E.baked)return bakedTextures();if(!P.tex)compileOne('tex');const N=16;const mk=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(sz)+1,gl.RGBA8,sz,sz,N);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return t};
+function makeTextures(sz){if(sz<=512&&E.baked)return bakedTextures(sz);if(!P.tex)compileOne('tex');const N=16;const mk=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(sz)+1,gl.RGBA8,sz,sz,N);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return t};
   if(E.ta){gl.deleteTexture(E.ta);gl.deleteTexture(E.tb)}
   E.ta=mk();E.tb=mk();const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,sz,sz);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
   const u=use('tex');gl.uniform2f(u.uRes,sz,sz);const ex=gl.getExtension('EXT_texture_filter_anisotropic');gl.bindVertexArray(E.nov);
   [E.ta,E.tb].forEach((t,o)=>{gl.uniform1f(u.uO,o);for(let l=0;l<N;l++){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,l);gl.uniform1f(u.uL,l);gl.drawArrays(gl.TRIANGLES,0,3)}
     gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);if(ex)gl.texParameterf(gl.TEXTURE_2D_ARRAY,ex.TEXTURE_MAX_ANISOTROPY_EXT,sz>512?8:4)});
   gl.deleteFramebuffer(fb)}
-function signTexture(){const c=document.createElement('canvas');c.width=1024;c.height=2048;const x=c.getContext('2d');
+function signTexture(){const c=document.createElement('canvas');const z=E.lite?.5:1;c.width=1024*z;c.height=2048*z;const x=c.getContext('2d');x.scale(z,z);
   const T=[['#9c1f1a','#ffe9a8','बनारसी साड़ी','BANARASI SAREE CENTRE'],['#0f4f8a','#ffffff','गंगा मेडिकल','GANGA MEDICAL STORE'],['#e0a514','#5a120c','चाय • समोसा','GARAM CHAI & SNACKS'],['#14603a','#fff3c4','किराना भंडार','KIRANA BHANDAR'],['#f1ead8','#a3180f','मोबाइल रिपेयर','MOBILE REPAIR · RECHARGE'],['#5b1d5e','#ffd76a','पान महल','PAAN MAHAL'],['#c24a12','#fff','कचौड़ी जलेबी','KACHORI · JALEBI'],['#1a2c4a','#9fe0ff','घाट होटल','GHAT HOTEL & LODGE'],['#e9dcc0','#8c1d12','DINER','OPEN ALL NIGHT'],['#7a1f16','#f6e3b0','SALOON','COLD DRINKS · ROOMS'],['#21485c','#ffe9b0','MOTEL','VACANCY'],['#d9481f','#fff','GAS & GO','FUEL · TYRES · ICE'],['#2f4a2c','#f3e5b8','GENERAL STORE','FEED · TOOLS · DRY GOODS'],['#efe6d2','#1f3c66','BARBER','SHAVE & HAIRCUT'],['#3a2a1e','#e7b552','PAWN SHOP','WE BUY GOLD'],['#101010','#ff5a4a','CINEMA','TONIGHT: LAST MAN STANDING']];
   T.forEach((t,i)=>{const y=i*128;x.fillStyle=t[0];x.fillRect(0,y,1024,128);x.strokeStyle=t[1];x.lineWidth=5;x.strokeRect(9,y+9,1006,110);x.fillStyle=t[1];x.textAlign='center';x.textBaseline='middle';x.font='700 62px "Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",sans-serif';x.fillText(t[2],512,y+50,960);x.font='700 27px "Barlow Condensed","Arial Narrow",sans-serif';x.fillText(t[3],512,y+100,940);
     for(let k=0;k<900;k++){x.fillStyle=`rgba(${k%3?'30,20,12':'210,190,160'},${Math.random()*.13})`;const r=Math.random()*9;x.fillRect(Math.random()*1024,y+Math.random()*128,r*2,r)}});
-  E.sign=imgTex(c,5)}
+  E.sign=imgTex(c,5);c.width=c.height=1}
 function imgTex(src,unit){const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);const ex=gl.getExtension('EXT_texture_filter_anisotropic');if(ex)gl.texParameterf(gl.TEXTURE_2D,ex.TEXTURE_MAX_ANISOTROPY_EXT,4);return t}
 
 // ---- meshes ----------------------------------------------------------------
@@ -266,8 +290,22 @@ function matInfo(n){const g=(l,r=.8,m=0,s=1,w=0)=>[l,r,m,s,w];
   if(/Glass/.test(n))return g(7,.12,.0);if(/Window/.test(n))return g(10,.26,0);if(/Steel|Gold|Brass|Metal/.test(n))return g(7,.6,.8);if(/Train|LPG|Plastic|A_|Lamp/.test(n)&&!/Seat|Tyre/.test(n))return g(7,.6,.05);
   if(/Wood/.test(n))return g(8,.8);if(/Cloth|Sack|Laundry|Tarp|Saffron|Seat/.test(n))return g(9,.9,0,1.3);if(/Thatch/.test(n))return g(11,.95);if(/Signboard|Poster/.test(n))return g(20);if(/Siding/.test(n))return g(6,.75,0,.32);if(/W_Leaf|W_Grass|W_Hay/.test(n))return g(11,.95,0,1,/Leaf/.test(n)?-1:0);if(/W_Asph/.test(n))return g(10,.85,0,1.4,.8);if(/W_Cont/.test(n))return g(5,.6,.2);if(/W_Bark|W_Floor/.test(n))return g(8,.85);if(/W_Rock/.test(n))return g(10,.9,0,.6);if(/W_Truck|W_Armor/.test(n))return g(7,.5,.1);if(/W_Chute/.test(n))return g(9,.9);return g(10,.8)}
 const EXTRA={M_TrainPurple:[.13,.035,.15],M_TrainWhite:[.52,.49,.42],M_TrainRoof:[.2,.18,.16],M_SackWhite:[.6,.55,.45],M_SackBlue:[.12,.25,.42],M_SackBeige:[.45,.34,.2],M_SackGreen:[.12,.24,.1],M_Rubber:[.02,.02,.02],M_PlasticRed:[.5,.03,.025],M_PlasticBlue:[.02,.1,.38],M_LPGRed:[.5,.035,.02],M_Brass:[.75,.5,.18],M_VegRed:[.5,.04,.02],M_Onion:[.42,.12,.16],M_VegGreen:[.09,.28,.04],M_VegBrown:[.3,.19,.08],M_TeaSteel:[.45,.43,.4],M_TinBlue:[.05,.2,.35],M_Glass:[.05,.06,.06],M_PlasticYellow:[.65,.4,.04],M_TarpBlue:[.03,.13,.4],M_SnackFoil:[.5,.5,.5],M_LaundryWhite:[.62,.6,.55],M_LaundryOrange:[.6,.2,.03],M_LaundryPurple:[.2,.05,.25],M_LaundryRed:[.45,.03,.05],M_CorrugatedPainted:[.06,.22,.24],M_CorrugatedGalv:[.35,.36,.36],M_BrickExposed:[.4,.17,.1],M_Terracotta:[.42,.16,.07],M_ClayGreen:[.1,.2,.1],M_AsbestosRoof:[.32,.31,.29],M_PlasterTeal:[.08,.30,.29],M_LaundryPink:[.55,.12,.22],M_PlasterCream:[.60,.50,.32],M_ConcreteDirty:[.27,.25,.22],M_LaundryGreen:[.06,.28,.12],M_LaundryYellow:[.65,.42,.05],M_LaundryBlueL:[.12,.28,.5],M_PlasterBlueVivid:[.04,.17,.50],M_PlasterTurquoise:[.10,.38,.38],M_Snack_01:[.5,.1,.05],M_Snack_02:[.05,.2,.5],M_Snack_03:[.1,.4,.1],M_Snack_04:[.6,.5,.05]};
+// a small gzip reader for phones without DecompressionStream
+function gunzip(s){let p=10;const fl=s[3];if(fl&4)p+=2+s[p]+s[p+1]*256;if(fl&8)while(s[p++]);if(fl&16)while(s[p++]);if(fl&2)p+=2;const N=s.length,out=new Uint8Array(s[N-4]|s[N-3]<<8|s[N-2]<<16|s[N-1]<<24);let o=0,hold=0,nb=0;
+  const bits=n=>{while(nb<n){hold|=s[p++]<<nb;nb+=8}const v=hold&((1<<n)-1);hold>>>=n;nb-=n;return v};
+  const tree=(L)=>{const c=new Uint16Array(16),of=new Uint16Array(16),y=new Uint16Array(L.length);for(const l of L)c[l]++;c[0]=0;for(let i=1;i<16;i++)of[i]=of[i-1]+c[i-1];L.forEach((l,i)=>{if(l)y[of[l]++]=i});return{c,y}};
+  const sym=t=>{let code=0,first=0,i=0;for(let l=1;l<16;l++){if(!nb){hold=s[p++];nb=8}code|=hold&1;hold>>>=1;nb--;const k=t.c[l];if(code-k<first)return t.y[i+code-first];i+=k;first=first+k<<1;code<<=1}throw Error('zip')};
+  const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],LX=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],OR=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  const fx=[tree(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8)),tree(Array(30).fill(5))];
+  for(let last=0;!last;){last=bits(1);const ty=bits(2);if(!ty){hold=nb=0;const n=s[p]|s[p+1]<<8;p+=4;out.set(s.subarray(p,p+n),o);p+=n;o+=n;continue}
+    let lt,dt;if(ty===1)[lt,dt]=fx;else{const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,cl=Array(19).fill(0);for(let i=0;i<nc;i++)cl[OR[i]]=bits(3);const ct=tree(cl),L=[];while(L.length<nl+nd){const v=sym(ct);if(v<16)L.push(v);else{const q=v===16?L[L.length-1]:0;for(let r=v===16?3+bits(2):v===17?3+bits(3):11+bits(7);r--;)L.push(q)}}lt=tree(L.slice(0,nl));dt=tree(L.slice(nl))}
+    for(;;){const v=sym(lt);if(v<256)out[o++]=v;else if(v===256)break;else{let n=LB[v-257]+bits(LX[v-257]);const d=sym(dt),q=DB[d]+bits(d<4?0:(d>>1)-1);for(;n--;o++)out[o]=out[o-q]}}}
+  return out}
+const unzip=async z=>window.DecompressionStream?new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():gunzip(z).buffer; // iOS before 16.4 has no DecompressionStream
+// character bodies and gloves, sculpted once by tools/bodies/bake.py; without the file the phone sculpts them itself
+async function loadBodies(){try{const r=await fetch('bodies.bin');if(!r.ok)throw Error(r.status);const b=await unzip(new Uint8Array(await r.arrayBuffer())),h=new Uint32Array(b,0,37);if(h[0]!==0x31425a47)throw Error('format');let o=148;const B={};['man1','man2','brute1','brute2','h_kurta1','h_kurta2','h_vest1','h_vest2','h_coat1','h_coat2','handr','handl'].forEach((k,i)=>{const[v,c,n]=h.subarray(1+i*3,4+i*3);B[k]={v:new Uint8Array(b,o,v),c:new Uint8Array(b,o+v,c),i:new Uint32Array(b,o+v+c,n)};o+=v+c+n*4});E.bod=B}catch(e){console.warn('bodies',e);E.bod=null}}
 async function loadKit(onp){const z=b64(KIT.gz);KIT.gz='';let raw;
-  const rd=new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip')));raw=await rd.arrayBuffer();onp&&onp();
+  raw=await unzip(z);onp&&onp();
   const vb=buf(gl.ARRAY_BUFFER,new Uint8Array(raw,0,KIT.vbytes)),ib=buf(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(raw,KIT.vbytes));
   E.mesh={};for(const k in KIT.meshes){const m=KIT.meshes[k];E.mesh[k]={vao:kitVAO(vb,ib,m.v*16),off:m.i*2,n:m.n,lo:m.lo,min:m.min,max:m.max}}
   const n=KIT.mats.length+1,t=new Float32Array(n*8);KIT.mats.concat([['M_Brass',[.8,.52,.2]]]).forEach(([k,c],i)=>{const q=matInfo(k);c=EXTRA[k]||c;const f=/PlasterYellow|A_Yellow/.test(k)?.74:/Plaster(O|B|P|R)|Red$/.test(k)?1.04:1;if(/PlasterYellow/.test(k))c=[c[0],c[1]*.95,c[2]*1.9];t.set([c[0]*f,c[1]*f,c[2]*f,q[0]],i*4);t.set([q[1],q[2],q[3],q[4]],(n+i)*4)});
@@ -314,15 +352,15 @@ function grassPatch(x,z,r,v,ok){const n=Math.floor(3.1416*r*r*1.9*v),d=new Float
 function tex2(w,h,fmt,f,t,lin){const x=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,f,t,null);const l=lin?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,l);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,l);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return x}
 function fbo(c,d){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);if(c)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,c,0);else{gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)}if(d)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,d,0);return f}
 function shadowMap(n){const t=tex2(n,n,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,true);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);return{t,n,f:fbo(null,t),m:M4.id()}}
-const HF=()=>E.hdr?[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT]:[gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE];
+const HF=()=>E.lite&&E.r11?[gl.R11F_G11F_B10F,gl.RGB,gl.UNSIGNED_INT_10F_11F_11F_REV]:E.hdr?[gl.RGBA16F,gl.RGBA,gl.HALF_FLOAT]:[gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE];
 function targets(w,h){if(E.rt){const r=E.rt;[r.col,r.dep,r.at,r.ldr,...r.bl.map(b=>b.t)].forEach(t=>t&&gl.deleteTexture(t));[r.f,r.fa,r.fl,r.ms,...r.bl.map(b=>b.f)].forEach(f=>f&&gl.deleteFramebuffer(f));if(r.rc){gl.deleteRenderbuffer(r.rc);gl.deleteRenderbuffer(r.rd)}}
   const r=E.rt={w,h,bl:[]};const[a,b,c]=HF();r.col=tex2(w,h,a,b,c,true);r.dep=tex2(w,h,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,false);r.f=fbo(r.col,r.dep);
   if(E.q.msaa){r.rc=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r.rc);const s=Math.min(E.q.msaa,gl.getInternalformatParameter(gl.RENDERBUFFER,a,gl.SAMPLES)[0]||0);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,a,w,h);r.rd=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r.rd);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,gl.DEPTH_COMPONENT24,w,h);
     r.ms=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,r.ms);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,r.rc);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,r.rd);
     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){gl.deleteFramebuffer(r.ms);r.ms=null}}
   r.aw=w>>1;r.ah=h>>1;if(E.q.atmos){r.at=tex2(r.aw,r.ah,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,true);r.fa=fbo(r.at)}
-  if(!r.ms){r.ldr=tex2(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,true);r.fl=fbo(r.ldr)}
-  let x=w>>1,y=h>>1;for(let i=0;i<5&&x>4&&y>4;i++){const t=tex2(x,y,a,b,c,true);r.bl.push({t,f:fbo(t),w:x,h:y});x>>=1;y>>=1}}
+  if(!r.ms&&!E.lite){r.ldr=tex2(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,true);r.fl=fbo(r.ldr)}
+  let x=w>>1,y=h>>1;for(let i=0;i<(E.lite?3:5)&&x>4&&y>4;i++){const t=tex2(x,y,a,b,c,true);r.bl.push({t,f:fbo(t),w:x,h:y});x>>=1;y>>=1}}
 function full(f,w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,w,h);gl.drawArrays(gl.TRIANGLES,0,3)}
 
 // ---- static world -----------------------------------------------------------
@@ -340,11 +378,11 @@ function renderStaticShadow(){const m=E.shS,C=E.shC;m.m=lightMatrix(C,58,46,-150
 function quadBuf(max){const a=gl.createVertexArray(),b=gl.createBuffer(),d=new Float32Array(max*12);gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d.byteLength,gl.DYNAMIC_DRAW);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,i*16);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null);return{a,b,d,max,n:0}}
 function drawQuads(q){if(!q.n)return;gl.bindVertexArray(q.a);gl.bindBuffer(gl.ARRAY_BUFFER,q.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,q.d.subarray(0,q.n*12));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,q.n)}
 
-const PRESET={low:{name:'Low',scale:.62,msaa:0,atmos:false,tex:512,ss:2048,sd:512,pcf:0,lodk:.5,dpr:1.5,max:9,cull:.026,grass:.3,gd:34},medium:{name:'Medium',scale:.85,msaa:0,atmos:true,tex:512,ss:2048,sd:1024,pcf:0,lodk:.62,dpr:1.75,max:12,cull:.021,grass:.6,gd:46},high:{name:'High',scale:1,msaa:4,atmos:true,tex:1024,ss:4096,sd:1024,pcf:1,dpr:1.5,max:16,cull:.009,grass:1,gd:70},ultra:{name:'Ultra',scale:1,msaa:4,atmos:true,tex:1024,ss:4096,sd:2048,pcf:1,dpr:2.5,max:18,cull:.007,grass:1,gd:85}};
-function setQuality(k){E.qk=k;const q=E.q={...PRESET[k==='auto'?(TOUCH?'medium':'high'):k]};q.ss=Math.min(q.ss,gl.getParameter(gl.MAX_TEXTURE_SIZE));E.dyn=1;if(E.texSize!==q.tex){makeTextures(q.tex);E.texSize=q.tex}for(const s of[E.shS,E.shD])if(s){gl.deleteTexture(s.t);gl.deleteFramebuffer(s.f)}E.shS=shadowMap(q.ss);E.shD=shadowMap(q.sd);E.shadowDirty=true;applySteps(k==='auto'?store.get('step',0):0)}
+const PRESET={lite:{name:'Lite (iPhone, small phones)',scale:.9,msaa:0,atmos:false,tex:256,ss:1024,sd:512,pcf:0,lodk:.32,dpr:1.25,max:8,cull:.034,grass:.15,gd:24},low:{name:'Low',scale:.62,msaa:0,atmos:false,tex:512,ss:2048,sd:512,pcf:0,lodk:.5,dpr:1.5,max:9,cull:.026,grass:.3,gd:34},medium:{name:'Medium',scale:.85,msaa:0,atmos:true,tex:512,ss:2048,sd:1024,pcf:0,lodk:.62,dpr:1.75,max:12,cull:.021,grass:.6,gd:46},high:{name:'High',scale:1,msaa:4,atmos:true,tex:1024,ss:4096,sd:1024,pcf:1,dpr:1.5,max:16,cull:.009,grass:1,gd:70},ultra:{name:'Ultra',scale:1,msaa:4,atmos:true,tex:1024,ss:4096,sd:2048,pcf:1,dpr:2.5,max:18,cull:.007,grass:1,gd:85}};
+function setQuality(k){E.qk=k;const q=E.q={...PRESET[E.lite?'lite':k==='auto'?(TOUCH?'medium':'high'):k]};q.ss=Math.min(q.ss,gl.getParameter(gl.MAX_TEXTURE_SIZE));E.dyn=1;if(E.texSize!==q.tex){makeTextures(q.tex);E.texSize=q.tex}for(const s of[E.shS,E.shD])if(s){gl.deleteTexture(s.t);gl.deleteFramebuffer(s.f)}E.shS=shadowMap(q.ss);E.shD=shadowMap(q.sd);E.shadowDirty=true;applySteps(k==='auto'?store.get(E.lite?'lstep':'step',0):0)}
 function resize(force){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,E.q.dpr);const cw=Math.max(2,Math.round(w*d)),ch=Math.max(2,Math.round(h*d));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;force=true}
   const s=E.q.scale*E.dyn,rw=Math.max(64,Math.round(cw*s/2)*2),rh=Math.max(64,Math.round(ch*s/2)*2);if(force||!E.rt||E.rt.w!==rw||E.rt.h!==rh)targets(rw,rh)}
-function initEngine(){if(!gl)throw Error('This browser has no WebGL2, which the game needs.');E.hdr=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));gl.getExtension('OES_texture_float_linear');E.nov=gl.createVertexArray();compileAll();E.sun=norm([-.52,.33,.79]);E.sunC=[2.75,1.86,1.10];E.time=0;E.lp=new Float32Array(32);E.lc=new Float32Array(24);E.night=0;E.parts=quadBuf(1000);E.flash=quadBuf(24);E.dec=quadBuf(160)}
+function initEngine(){if(!gl)throw Error('This browser has no WebGL2, which the game needs.');E.hdr=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));gl.getExtension('OES_texture_float_linear');E.nov=gl.createVertexArray();if(E.lite&&E.hdr&&gl.getExtension('EXT_color_buffer_float')){const t=tex2(4,4,gl.R11F_G11F_B10F,gl.RGB,gl.UNSIGNED_INT_10F_11F_11F_REV,true),f=fbo(t);E.r11=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.deleteTexture(t)}if(!E.lite)compileAll();E.sun=norm([-.52,.33,.79]);E.sunC=[2.75,1.86,1.10];E.time=0;E.lp=new Float32Array(32);E.lc=new Float32Array(24);E.night=0;E.parts=quadBuf(1000);E.flash=quadBuf(24);E.dec=quadBuf(160)}
 
 // ---- frame -------------------------------------------------------------------
 // f: {cam, zombies:[{bones,pal,seed,mesh}], gun:{vp,body,mag,hands:[[mesh,m]],cut}, casings, post}
@@ -364,7 +402,7 @@ function renderFrame(f){const q=E.q,r=E.rt,c=E.cam=f.cam;E.tris=0;
     gl.depthRange(.05,1)}
   const fr=frustum(c.vp);let u=use('world');lightUniforms(u);const L=[],k=c.zoom||1;for(const i of E.inst){if(i.hide||!inFrustum(fr,i.c,i.r))continue;i.d=Math.hypot(i.c[0]-c.pos[0],i.c[1]-c.pos[1],i.c[2]-c.pos[2])-i.r;if(i.r/(Math.max(i.d,0)+1)*k<q.cull)continue;L.push(i)}L.sort((a,b)=>a.d-b.d);const ls=k*(q.lodk||1.5);E.draws=L.length;for(const i of L){if(i.far&&i.d>i.lod*ls){gl.uniformMatrix4fv(u.uM,false,i.far.M);gl.uniform3fv(u.uVar,i.v);gl.bindVertexArray(i.far.m.vao);gl.drawElements(gl.TRIANGLES,i.far.m.n,gl.UNSIGNED_SHORT,i.far.m.off);E.tris+=i.far.m.n/3}else drawInst(u,i,i.d>i.lod*ls)}
   for(const s of f.casings){gl.uniformMatrix4fv(u.uM,false,s.M);gl.uniform3f(u.uVar,1,1,1);const m=E.mesh.Casing;gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}
-  u=use('skin');lightUniforms(u);gl.uniform1f(u.uLScale,1);gl.uniform4f(u.uCut,0,0,0,1);for(const z of f.zombies){if(!inFrustum(fr,[z.x,z.y+.9,z.z],1.4))continue;gl.uniform4fv(u.uB,z.bones);gl.uniform3fv(u.uPal,z.pal);gl.uniform4fv(u.uSeed,z.seed);gl.uniform4fv(u.uRim,z.rim||NORIM);const D=Math.hypot(z.x-c.pos[0],z.z-c.pos[2])/k,h=D>(q.lodk?15:26)&&z.mesh.lo||z.mesh;gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.n,gl.UNSIGNED_INT,0);E.tris+=h.n/3}
+  u=use('skin');lightUniforms(u);gl.uniform1f(u.uLScale,1);gl.uniform4f(u.uCut,0,0,0,1);for(const z of f.zombies){if(!inFrustum(fr,[z.x,z.y+.9,z.z],1.4))continue;gl.uniform4fv(u.uB,z.bones);gl.uniform3fv(u.uPal,z.pal);gl.uniform4fv(u.uSeed,z.seed);gl.uniform4fv(u.uRim,z.rim||NORIM);const D=Math.hypot(z.x-c.pos[0],z.z-c.pos[2])/k,h=D>(E.lite?8:q.lodk?15:26)&&z.mesh.lo||z.mesh;gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.n,gl.UNSIGNED_INT,0);E.tris+=h.n/3}
   {let on=false;for(const z of f.zombies){if(!z.gunM||!inFrustum(fr,[z.x,z.y+.9,z.z],1.6))continue;const D=Math.hypot(z.x-c.pos[0],z.z-c.pos[2])/k;if(D>150)continue;if(!on){u=use('gun');lightUniforms(u);gl.uniform4f(u.uCut,0,0,0,1);gl.uniform3f(u.uTint,1,1,1);on=true}gl.uniformMatrix4fv(u.uM,false,z.gunM);const n=D>22?E.gun.lo:E.gun.n;gl.bindVertexArray(E.gun.vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(E.mag.vao);gl.drawElements(gl.TRIANGLES,E.mag.n,gl.UNSIGNED_SHORT,0);E.tris+=n/3}}
   if(E.grass&&q.grass){u=use('grass');lightUniforms(u);for(const g of E.grass){const d=Math.hypot(g.x-c.pos[0],g.z-c.pos[2])-g.r;if(d>q.gd*Math.sqrt(k)||!inFrustum(fr,[g.x,.5,g.z],g.r+1))continue;const n=Math.floor(g.n*q.grass*(d<14?1:d<30?.6:.35));gl.bindVertexArray(g.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,d<22?24:12,n);E.tris+=n*4}}
   gl.bindVertexArray(E.nov);u=use('water');lightUniforms(u);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
