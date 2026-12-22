@@ -18,7 +18,7 @@ A first-person battle royale you can play fully offline, or with friends over th
 
 The stronger your aura, the more they hunt you. 8 players, 3 minutes, small arena.
 
-The first round starts with a short training (`www/guide.js`). Kills show a COD-style card (Eliminated, score lines, medals) and the round ends on a Victory/Defeat scoreboard.
+The first round starts with a short training (`www/js/modes/training.js`). Kills show a COD-style card (Eliminated, score lines, medals) and the round ends on a Victory/Defeat scoreboard.
 
 - Kills give you Aura. Killing a player takes everything they are carrying.
 - Carrying Aura makes you glow: faster and stronger, but easier to see and easier to hurt.
@@ -35,7 +35,7 @@ Menu > Friends > type your name > **Make a room**, then send the link or the 4-c
 - **No Bluetooth.** Safari on iPhone has no Web Bluetooth, and browsers cannot act as the device being connected to.
 - It trusts the players: fine for friends, not cheat-proof for strangers.
 
-Matchmaker and relay addresses are at the top of `www/net.js`. For a public launch, run your own PeerServer and TURN relay instead of the free shared ones.
+Matchmaker and relay addresses are at the top of `www/js/online/config.js`. For a public launch, run your own PeerServer and TURN relay instead of the free shared ones.
 
 ## Controls
 
@@ -55,31 +55,33 @@ Settings > Pages > Source: **GitHub Actions**, then Actions > Deploy web game > 
 ## Run it locally
 
 ```
-npm install
+npm ci
 npm run vendor
 npm start
 ```
 
-## Files
+Before you push: `npm run check` finds broken or missing files, `npm run format` tidies the code.
 
-| File | What it does |
+## Project layout
+
+| Folder | What is in it |
 |---|---|
-| `www/enemy-ai.js` | The bots' brain: senses, memory, decisions, aim |
-| `www/help.js` | Enemy markers, aim help, tips, Aura, auto quality, speed test |
-| `tests/stress.js` | In-page stress tests: loot, zone, player types, edge cases |
-| `www/net.js` | Friends mode: rooms, phone-to-phone links, lag handling, hits |
-| `www/bots.js` | Bot bodies, zone, loot, match flow, minimap |
-| `www/game.js` | Player, rifle, zombies, input, sound, HUD |
-| `www/world.js` | Map layout, collision, pathfinding, character models |
-| `www/engine.js` | WebGL2 renderer and generated textures |
-| `www/kit.js`, `www/gun.js` | Baked map pieces and rifle model |
+| `www/js` | The game code, by area: core, engine, world, bots, player, modes, online, ui |
+| `www/css` | Styles |
+| `www/assets` | Models, icons and fonts |
+| `android-extra` | Android activity and test signing key |
+| `scripts`, `tests`, `tools` | Build helpers, stress tests, model converter |
 
-Every push to `main` builds a new APK and redeploys the website.
+- [How the code is organised](docs/ARCHITECTURE.md): start here before changing anything
+- [Data and privacy](docs/PRIVACY.md): what is saved, and what goes online
+- [Changelog](CHANGELOG.md): every version
+
+Every push to `main` builds a new APK and redeploys the website. To go back to an older version, take its APK from Releases, or check out its tag, such as `git checkout v1.0.10`.
 
 ## Third-party assets
 
-- `kit.js` is baked from the building scripts of the "GTA India" Unreal project (`tools/blender/kit_*.py`). That project came without a licence file.
-- `gun.js` is converted from a supplied rifle model whose files mention CGTrader.
+- `www/assets/models/kit.js` is baked from the building scripts of the "GTA India" Unreal project (`tools/blender/kit_*.py`). That project came without a licence file.
+- `www/assets/models/gun.js` is converted from a supplied rifle model whose files mention CGTrader.
 
 Check that you have the right to redistribute both before making this repository or the game public.
 
@@ -87,4 +89,4 @@ The signing key in `android-extra` is a throwaway key for direct APK installs. U
 
 ## Your soldier
 
-`www/soldier.js` is the user's soldier outfit and helmet (FBX), converted by `tools/soldier/conv.py` onto the game's 17-bone rig and reduced to about 31k triangles. It shows on the Profile screen, and as your body in third person (Settings > Third person view). Scoping in switches back to first person.
+`www/assets/models/soldier.js` is the user's soldier outfit and helmet (FBX), converted by `tools/soldier/conv.py` onto the game's 17-bone rig and reduced to about 31k triangles. It shows on the Profile screen, and as your body in third person (Settings > Third person view). Scoping in switches back to first person.
