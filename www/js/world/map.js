@@ -309,18 +309,24 @@ function house(name, o) {
           );
         }
       } else B(-hw, y1, -hd, hw, y1 + 0.18, hd, S);
+      if (f > 0) {
+        B(hw - 1.75, y, hd - 2.35, hw - 0.55, y + 1.05, hd - 1.3, 'M_WoodPlanks');
+        B(-hw + 0.45, y, -0.2, -hw + 2.25, y + 0.62, 0.75, 'M_WoodShutter');
+      }
       B(-hw - 0.05, y1 - 0.02, -hd - 0.05, hw + 0.05, y1 + 0.2, -hd + 0.02, 'W_Trim', false);
       B(-hw - 0.05, y1 - 0.02, hd - 0.02, hw + 0.05, y1 + 0.2, hd + 0.05, 'W_Trim', false);
     }
     const top = fl * (H + 0.18) + 0.1;
+    if (fl > 1) B(-hw + 0.55, top, -0.5, -hw + 1.85, top + 1.25, 0.8, m);
     for (const [a, b, c, e] of [
       [-hw, -hd, hw, -hd + 0.18],
       [-hw, -hd, -hw + 0.18, hd],
       [hw - 0.18, -hd, hw, hd],
     ])
       B(a, top, b, c, top + 0.95, e, m);
-    B(-hw, top, hd - 0.2, hw, top + 1.7, hd, m);
-    B(-hw - 0.1, top + 1.7, hd - 0.28, hw + 0.1, top + 1.86, hd + 0.1, 'W_Trim', false);
+    const ph = sign ? 1.7 : 1.05;
+    B(-hw, top, hd - 0.2, hw, top + ph, hd, m);
+    B(-hw - 0.1, top + ph, hd - 0.28, hw + 0.1, top + ph + 0.16, hd + 0.1, 'W_Trim', false);
     if (sign)
       q(
         [
@@ -349,6 +355,8 @@ function house(name, o) {
   });
 }
 function buildPieces() {
+  for (const [c, mt] of ['M_PlasterBlue', 'M_PlasterTeal', 'M_PlasterYellow', 'M_PlasterCream'].entries())
+    [6.8, 8.2, 9.6].forEach((w, j) => house(`Ghar_${c}_${j}`, { w, d: 8.4, fl: 3, m: mt, sign: 0 }));
   house('House_White', { w: 9.4, d: 8.4, fl: 2, m: 'W_SidingWhite', porch: 1 });
   house('House_Red', { w: 9.4, d: 8.4, fl: 2, m: 'W_SidingRed', porch: 1 });
   house('House_Blue', { w: 10.4, d: 8.8, fl: 2, m: 'W_SidingBlue', porch: 1 });
@@ -844,14 +852,29 @@ function buildWorld() {
       'Bldg_Town_07',
     ],
     gali = [-66, -31, 3, 34, 68];
-  const street = (names, z, yaw, x0, x1, gaps, gw, lod, jit) => {
+  const GW = [6.8, 8.2, 9.6];
+  let gk = 0;
+  const street = (names, z, yaw, x0, x1, gaps, gw, lod, jit, walk) => {
     let x = x0,
       k = Math.floor(R() * names.length),
       g = 0;
     while (x < x1) {
-      const n = names[k++ % names.length],
+      let n = names[k++ % names.length],
         m = E.mesh[n],
         w = m.max[0] - m.min[0];
+      if (walk && k % 3 === 0) {
+        const i = w >= 9.4 ? 2 : w >= 8 ? 1 : 0;
+        n = `Ghar_${gk++ % 4}_${i}`;
+        w = GW[i];
+        while (g < gaps.length && x >= gaps[g] - gw) g++;
+        if (g < gaps.length && x + w > gaps[g] - gw) {
+          x = gaps[g++] + gw;
+          continue;
+        }
+        put(n, x + w / 2, z + (1.3 - 4.2) * Math.cos(yaw), yaw, { lod });
+        x += w + 0.1;
+        continue;
+      }
       while (g < gaps.length && x >= gaps[g] - gw) g++;
       if (g < gaps.length && x + w > gaps[g] - gw) {
         x = gaps[g++] + gw;
@@ -861,7 +884,7 @@ function buildWorld() {
       x += w + r(0, 0.12);
     }
   };
-  street(row, -87, 0, -98, 98, gali, 1.9, 26, 0.3);
+  street(row, -87, 0, -98, 98, gali, 1.9, 26, 0.3, 1);
   street(row, -112, 0, -98, 98, [-80, -50, -14, 20, 52, 82], 2, 18, 0.3);
   street(row, -122.5, PI, -98, 98, [-80, -50, -14, 20, 52, 82], 2, 18, 0.2);
   put('Haveli', -112, -88, 0);
@@ -880,7 +903,8 @@ function buildWorld() {
     [84, -79.6, 1],
     [-88, -79.7, 3],
   ])
-    put('Shed_Tin_0' + t, a, z, r(-0.05, 0.05));
+    if (!E.inst.some((i) => /^Ghar_/.test(i.name) && Math.abs(i.x - a) < 8.5 && Math.abs(i.z - z) < 12))
+      put('Shed_Tin_0' + t, a, z, r(-0.05, 0.05));
   for (let a = -121; a <= 121; a += 22) {
     put('Electric_Pole', a, -82.6);
     place('Wires', a + 11, 0, -82.6, 0, { cast: false });
@@ -1316,6 +1340,12 @@ function buildWorld() {
     [-2.2, 0.12, 1.6],
     [2.6, 3.36, 1.2],
     [-2, 6.6, 1.5],
+  ]);
+  inH(/^Ghar_/, [
+    [-1.6, 0.12, 1.7],
+    [1.3, 3.36, 1.6],
+    [-1.3, 6.6, 1.6],
+    [0.6, 9.85, 0.2],
   ]);
   inH(/^Shop_Green/, [[-2, 0.12, 0.6]]);
   inH(/^Warehouse/, [

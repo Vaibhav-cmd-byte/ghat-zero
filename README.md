@@ -76,7 +76,7 @@ Before you push: `npm run check` finds broken or missing files, `npm run format`
 - [Data and privacy](docs/PRIVACY.md): what is saved, and what goes online
 - [Changelog](CHANGELOG.md): every version
 
-Every push to `main` builds a new APK and redeploys the website. To go back to an older version, take its APK from Releases, or check out its tag, such as `git checkout v1.0.10`.
+Every push to `main` builds a new APK and redeploys the website. To go back to an older version, take its APK from Releases, or check out its tag, such as `git checkout v1.0.11`.
 
 ## Third-party assets
 
@@ -90,3 +90,7 @@ The signing key in `android-extra` is a throwaway key for direct APK installs. U
 ## Your soldier
 
 `www/assets/models/soldier.js` is the user's soldier outfit and helmet (FBX), converted by `tools/soldier/conv.py` onto the game's 17-bone rig and reduced to about 31k triangles. It shows on the Profile screen, and as your body in third person (Settings > Third person view). Scoping in switches back to first person.
+
+## Houses you can enter
+
+About every third building on the main bazaar street is a 3-storey house (`Ghar_*` in `www/js/world/map.js`): front door, stairs to every floor and the roof terrace, cover on each floor, a water tank and a chest-high wall on the roof. Loot can spawn upstairs and on roofs. Bots stay on the ground, so climbing is a real way to hide.

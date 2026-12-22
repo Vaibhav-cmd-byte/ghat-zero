@@ -6,6 +6,10 @@ Every push to `main` becomes a version, `v1.0.<build number>`. Each one keeps it
 
 - Project reorganised into folders, code formatted, docs added. No gameplay changes.
 
+## v1.0.11 (2026-12-22)
+
+- Walk-in 3-storey houses with stairs to the roof on the bazaar street.
+
 ## v1.0.10 (2026-12-22)
 
 - Your soldier: Profile screen and third-person view.
