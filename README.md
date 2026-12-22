@@ -88,3 +88,7 @@ The signing key in `android-extra` is a throwaway key for direct APK installs. U
 ## Your soldier
 
 `www/soldier.js` is the user's soldier outfit and helmet (FBX), converted by `tools/soldier/conv.py` onto the game's 17-bone rig and reduced to about 31k triangles. It shows on the Profile screen, and as your body in third person (Settings > Third person view). Scoping in switches back to first person.
+
+## Houses you can enter
+
+About every third building on the main bazaar street is a 3-storey house (`Ghar_*` in `www/world.js`): front door, stairs to every floor and the roof terrace, cover on each floor, a water tank and a chest-high wall on the roof. Loot can spawn upstairs and on roofs. Bots stay on the ground, so climbing is a real way to hide.
