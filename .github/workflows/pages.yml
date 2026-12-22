@@ -21,15 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: bash scripts/vendor.sh
-      # fresh cache name on every deploy, so players get new versions
-      - run: |
-          sed -i "s/'ghat-dev'/'ghat-${GITHUB_SHA::7}-${{ github.run_number }}'/" www/sw.js
-          grep -q "ghat-${GITHUB_SHA::7}" www/sw.js
-          # versioned file names, so a page never mixes old and new scripts
-          sed -i -E "s#(src=\"|from\"\./)([a-z-]+\.js)\"#\1\2?v=${GITHUB_SHA::7}\"#g" www/index.html
-          test "$(grep -oE "\.js\?v=" www/index.html | wc -l)" -ge 8
+      - run: npm run check
+      # versioned file names and a fresh offline cache on every deploy
+      - run: node scripts/stamp-web.js "$GITHUB_SHA" "${{ github.run_number }}"
       # skip quietly until Pages is switched on: Settings > Pages > Source: GitHub Actions
       - id: check
         env:

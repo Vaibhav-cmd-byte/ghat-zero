@@ -20,10 +20,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: bash scripts/vendor.sh
-      - name: Syntax check
-        run: for f in www/engine.js www/world.js www/bots.js www/help.js www/hunt.js www/soldier.js www/me.js www/guide.js www/net.js www/game.js www/sw.js; do node --check "$f"; done
+      - name: Check the game files
+        run: npm run check
       - name: Create Android project
         run: |
           npx cap add android
@@ -34,8 +34,8 @@ jobs:
           sed -i 's|</manifest>|    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-feature android:glEsVersion="0x00030000" android:required="true" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           for d in android/app/src/main/res/mipmap-*; do
-            cp www/icons/icon-192.png "$d/ic_launcher.png"
-            cp www/icons/icon-192.png "$d/ic_launcher_round.png"
+            cp www/assets/icons/icon-192.png "$d/ic_launcher.png"
+            cp www/assets/icons/icon-192.png "$d/ic_launcher_round.png"
             rm -f "$d/ic_launcher_foreground.png"
           done
           npx cap sync android
@@ -66,7 +66,7 @@ jobs:
           cd ..
           # one fixed key for every build, so updates install over the old app
           keytool -printcert -jarfile GhatZero.apk | grep -q "45:68:90:4E:8C:B3:55:B9" || { echo "APK signed with the wrong key"; exit 1; }
-          unzip -l GhatZero.apk | grep -E "assets/public/(kit|gun|bots|enemy-ai|game|index)|teko-latin-600" 
+          unzip -l GhatZero.apk | grep -E "assets/public/(index.html|js/main.js|js/bots/enemy-brain.js|assets/models/kit.js|assets/fonts/teko-latin-600)" 
           ls -la GhatZero.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2

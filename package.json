@@ -4,7 +4,12 @@
   "private": true,
   "type": "commonjs",
   "description": "Ghat Zero: offline battle royale for web and Android",
-  "scripts": { "vendor": "bash scripts/vendor.sh", "start": "npx --yes http-server www -c-1" },
+  "scripts": {
+    "vendor": "bash scripts/vendor.sh",
+    "start": "npx --yes http-server www -c-1",
+    "check": "node scripts/check.js",
+    "format": "npx --yes prettier@3 --write \"www/js/**/*.js\" \"www/css/*.css\" www/sw.js \"scripts/*.js\" tests/stress.js"
+  },
   "dependencies": {
     "@capacitor/android": "6.2.0",
     "@capacitor/cli": "6.2.0",
