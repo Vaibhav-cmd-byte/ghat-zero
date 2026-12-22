@@ -23,7 +23,7 @@ const alive=()=>bots.reduce((n,b)=>n+(b.dead?0:1),0)+(G.state==='play'?1:0);
 const yOf=p=>Math.max(p.y||0,ground(p.x,p.z));
 const view={me:null,time:0,zone,get aliveCount(){return isHunt()?99:alive()},
   get actors(){const m=this.me;if(pl.air&&G.state==='play'&&!window.SPEC)return zs.filter(z=>!z.dead&&Math.hypot(z.x-m.x,z.z-m.z)<24); /* no fights until you have landed */
-    const gang=ganging(m),L=bots.filter(b=>!b.dead&&(!gang||b===hunt.lead||Math.hypot(b.x-m.x,b.z-m.z)<6));if(G.state==='play'&&!gone())L.push(you);for(const z of zs)if(!z.dead&&Math.hypot(z.x-m.x,z.z-m.z)<24)L.push(z);return L},
+    const gang=ganging(m),L=bots.filter(b=>!b.dead&&(!gang||b===hunt.lead||Math.hypot(b.x-m.x,b.z-m.z)<6));if(G.state==='play'&&!gone()&&!(m.truce>E.time))L.push(you);for(const z of zs)if(!z.dead&&Math.hypot(z.x-m.x,z.z-m.z)<24)L.push(z);return L},
   canSee:(a,ha,b,hb)=>clearLine(a.x,(a===view.me?.pos?a.y:yOf(a))+ha,a.z,b.x,yOf(b)+hb,b.z),
   coverNear(p,r){const o=[],R=Math.ceil(r/16),i=p.x>>4,j=p.z>>4;for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){const l=W.cg.get((i+a)+','+(j+b));if(l)for(const c of l)if(Math.hypot(c.x-p.x,c.z-p.z)<r+c.radius)o.push(c)}return o},
   concealmentAt:grassAt,lootNear:(p,r)=>W.pool.filter(l=>!l.hide&&l.kind!=='armor'&&l.y<ground(l.x,l.z)+1&&Math.hypot(l.x-p.x,l.z-p.z)<r).map(l=>({id:l.id,pos:{x:l.x,y:l.y,z:l.z},kind:l.kind}))};
@@ -55,9 +55,9 @@ function botFire(b,cmd){b.ammo--;b.cd=.1;const e=[b.x,b.y+AI.BODY[b.stance].eye,
   if(!hit)return;const dist=Math.hypot(hit===you?pl.x-b.x:hit.x-b.x,hit===you?pl.z-b.z:hit.z-b.z);if(hit===you){const H=helpLv(),n=E.time-(b.first||-99);if(n>6)b.first=E.time;if(E.time-b.first<[.3,.6,.9][H]&&Math.random()<.8){if(dist>4)snd.whiz(pl.x+rnd(-2,2),pl.z+rnd(-2,2));return}pl.lastBot=b;hurtP(MODE[G.mode].dmg*(dist<8?1.15:1)*(isHunt()?(b.pow||1)*pl.soft:1),b.x,b.z,b.name);b.brain.dealt({id:'you',amount:MODE[G.mode].dmg});return}
   if(Math.hypot(p[0]-pl.x,p[2]-pl.z)<60)blood(p,d,5);if(hit.brain){hurtBot(hit,24*(isHunt()?b.pow||1:1),d,b);b.brain.dealt({id:hit.id,amount:24})}else{hurtZ(hit,34,d,false,'bot');b.brain.dealt({id:hit.id,amount:34});if(hit.dead){died(hit.id);if(isHunt())b.carry+=gain(6)}}}
 const died=id=>{for(const b of bots)b.brain.died(id)};
-function hurtBot(b,dmg,d,by,head){if(b.net)return by===you?netHit(b,dmg,d,head):undefined;if(b.dead)return;b.hp-=dmg;const lx=d[0]*Math.cos(b.yaw)-d[2]*Math.sin(b.yaw),lz=d[0]*Math.sin(b.yaw)+d[2]*Math.cos(b.yaw);b.hx=-lx;b.hz=lz;b.st=Math.min(1,b.st+.5);if(by&&by.pos)b.brain.hurt({fromId:by.id,fromPos:by.pos,amount:dmg});
+function hurtBot(b,dmg,d,by,head){if(b.net)return by===you?netHit(b,dmg,d,head):undefined;if(b.dead)return;b.hp-=dmg;mindHurt(b,by);const lx=d[0]*Math.cos(b.yaw)-d[2]*Math.sin(b.yaw),lz=d[0]*Math.sin(b.yaw)+d[2]*Math.cos(b.yaw);b.hx=-lx;b.hz=lz;b.st=Math.min(1,b.st+.5);if(by&&by.pos)b.brain.hurt({fromId:by.id,fromPos:by.pos,amount:dmg});
   if(b.hp<=0)killBot(b,by,d,head)}
-function killBot(b,by,d,head){const left=alive();b.dead=.001;b.hp=0;b.gunM=null;b.firing=false;b.fall=Math.random()<.5?1:-1;b.push=1.4;b.pd=d||[0,0,0];b.k='walk';died(b.id);if(Math.hypot(b.x-pl.x,b.z-pl.z)<70)snd.thud(b.x,b.z);
+function killBot(b,by,d,head){mindKill(b,by);const left=alive();b.dead=.001;b.hp=0;b.gunM=null;b.firing=false;b.fall=Math.random()<.5?1:-1;b.push=1.4;b.pd=d||[0,0,0];b.k='walk';died(b.id);if(Math.hypot(b.x-pl.x,b.z-pl.z)<70)snd.thud(b.x,b.z);
   const K=loot().kill;if(Math.random()<K.ammo||(by===you&&gun.mag+gun.res<20))drop('ammo',b.x+rnd(-.5,.5),b.z+rnd(-.5,.5),b.y);if(Math.random()<K.med)drop('med',b.x+.9,b.z+.3,b.y);if(Math.random()<K.armor)drop('armor',b.x-.8,b.z-.4,b.y);
   if(by===you)crowdHelp(b.x,b.z);if(isHunt()){if(by===you){G.kills++;if(head)G.heads++}huntKill(b,by);return}if(by===you){G.kills++;earn(30+(head?15:0));if(head)G.heads++;const pts=300+(head?100:0);G.score+=pts;snd.kill();feed((head?'Headshot: ':'You took out ')+b.name,pts);killCard(b.name,[['Kill',300],head&&['Headshot',100]])}else line(by&&by.name?`${by.name} took out ${b.name}`:by==='zone'?`${b.name} was caught outside the zone`:`${b.name} was overrun`);if(by&&by.kills!==undefined&&by!==you)by.kills++;
   hudK='';if(G.state==='play'){const n=left-1;if(n===1)win();else if(n===3||n===5)say(n+' left','',1.8)}}
@@ -116,7 +116,7 @@ function startMatch(mode){const M=MODE[mode];G.mode=mode;G.nm=Math.floor(rnd(20)
   Object.assign(G,{state:'play',wave:0,score:0,kills:0,heads:0,shots:0,hits:0,total:M.n,place:0,won:false});const a=spread(1,0)[0];
   Object.assign(pl,{x:a.x,y:88,z:a.z,vy:0,yaw:Math.atan2(a.x,a.z+150),pitch:-.55,hp:100,armor:0,meds:M.meds,heal:0,vx:0,vz:0,hurt:0,since:9,shake:0,camY:0,die:0,crouch:0,duck:false,run:0,air:true,ground:false,out:false,killer:'',zt:0});Object.assign(gun,{mag:MAG,res:M.res,cd:0,ads:0,adsOn:false,rel:0,rp:0,ry:0,draw:1,spr:0,flash:0});
   Object.assign(zone,{on:true,x:0,z:-150,radius:212,next:null,from:null,shrinkStartsIn:M.wait,shrinkDuration:42,dps:1.2});pickNext();
-  spread(M.n-1,mode==='hard'?42:55,[a]).forEach((p,i)=>bots.push(makeBot(i+Math.floor(G.nm/3)*3,p.x,p.z,M.ai)));bots.forEach((b,i)=>{b.id='bot'+i;b.brain.id=b.id});
+  spread(M.n-1,mode==='hard'?42:55,[a]).forEach((p,i)=>bots.push(makeBot(i+Math.floor(G.nm/3)*3,p.x,p.z,M.ai)));bots.forEach((b,i)=>{b.id='bot'+i;b.brain.id=b.id});mindStart();
   // zombies guard the busy places
   const hot=[[-95,-165],[-75,-205],[-110,-228],[10,-100],[-60,-100],[70,-98],[84,-190],[84,-240],[44,-262],[-30,-70],[40,-52]];for(let i=0;i<M.z;i++){const h=hot[i%hot.length],c=openCell(h[0]+rnd(-14,14),h[1]+rnd(-9,9),12);if(c<0)continue;const p=cellPos(c);if(Math.hypot(p.x-a.x,p.z-a.z)<14)continue;addZ(p,i%7===6&&mode!=='easy'?'brute':Math.random()<(mode==='hard'?.35:.2)?'run':'walk',M.zs)}
   G.zcap=M.z;G.zt=20;

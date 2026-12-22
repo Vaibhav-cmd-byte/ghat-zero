@@ -167,6 +167,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
   <label class="mob">Button size<input type="range" id="bsize" min=".8" max="1.35" step=".05"><output id="bsizeO"></output></label>
   <label class="mob">Button visibility<input type="range" id="bshow" min=".35" max="1" step=".05"><output id="bshowO"></output></label>
   <label class="mob">Left fire button<input type="checkbox" id="leftX"></label>
+  <label>Rivals with moods<input type="checkbox" id="mindX"></label>
   <label>Third person view<input type="checkbox" id="tpX"></label>
   <label>Aim sensitivity<input type="range" id="sens" min=".2" max="3" step=".05"><output id="sensO"></output></label>
   <label>Field of view<input type="range" id="fov" min="55" max="95" step="1"><output id="fovO"></output></label>
@@ -179,13 +180,15 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
   <div class="row"><button class="btn" id="done">Done</button><button class="btn alt" id="benchB">Speed test (20 s)</button></div></section>
 <section class="panel" id="aura" hidden><h2>Aura <span id="auTot">0</span></h2><p>Kill to earn it. Stand in a gold light to bank it. Die and you lose what you were carrying. Banked Aura unlocks gun skins and is never spent.</p><div id="skins"></div><div class="row"><button class="btn" id="auraX">Back</button></div></section>
 <section class="panel" id="benchR" hidden><h2>Speed test</h2><div class="st"><div><b id="bAvg">0</b><span>average FPS</span></div><div><b id="bLow">0</b><span>slowest moments</span></div><div><b id="bRes">0</b><span>resolution</span></div></div><p id="bV" style="margin-top:14px"></p><div class="row"><button class="btn" id="benchOk">Back</button></div></section>
-<section class="panel" id="over" hidden><h2 id="oT">The ghat fell</h2><div id="sb"></div><div class="st"><div><b id="oWave">0</b><span id="oWaveL">wave</span></div><div><b id="oScore">0</b><span id="oScoreL">score</span></div><div><b id="oKills">0</b><span id="oKillsL">kills</span></div><div><b id="oHead">0</b><span id="oHeadL">headshots</span></div><div><b id="oAcc">0</b><span id="oAccL">accuracy</span></div></div><p id="oAura" style="margin-top:16px;font-size:18px"></p><p id="oBest" style="color:var(--sun);margin-top:4px"></p><div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" id="shareB" hidden>Challenge a friend</button><button class="btn alt" data-set="over">Settings</button></div></section>
+<section class="panel" id="over" hidden><h2 id="oT">The ghat fell</h2><div id="sb"></div><div class="st"><div><b id="oWave">0</b><span id="oWaveL">wave</span></div><div><b id="oScore">0</b><span id="oScoreL">score</span></div><div><b id="oKills">0</b><span id="oKillsL">kills</span></div><div><b id="oHead">0</b><span id="oHeadL">headshots</span></div><div><b id="oAcc">0</b><span id="oAccL">accuracy</span></div></div><p id="oAura" style="margin-top:16px;font-size:18px"></p><p id="oBest" style="color:var(--sun);margin-top:4px"></p><p id="oMind" style="margin-top:4px;font-size:15px;color:var(--dim)"></p><div class="row"><button class="btn" id="again">Play again</button><button class="btn alt" id="shareB" hidden>Challenge a friend</button><button class="btn alt" data-set="over">Settings</button></div></section>
 <div id="load"><h1>Ghat Zero</h1><p id="ld">Loading</p><i><span id="ldb"></span></i></div>
 <script src="kit.js"></script>
 <script src="gun.js"></script>
 <script src="engine.js"></script>
 <script src="world.js"></script>
 <script src="bots.js"></script>
+<script src="citymind.js"></script>
+<script src="mind.js"></script>
 <script src="help.js"></script>
 <script src="hunt.js"></script>
 <script src="soldier.js"></script>

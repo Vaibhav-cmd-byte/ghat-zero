@@ -43,7 +43,7 @@ function pickExit(c){const[sx,sz]=c.src;let best=null,bs=1e9;for(const e of exit
   if(dc>120)continue;const sc=dc-Math.min(ds,45)*.7-dot*14+rnd(0,12)+(e.k==='house'?-4:0);if(sc<bs){bs=sc;best=e}}return best}
 function coverSpot(c){const[sx,sz]=c.src;for(let i=0;i<14;i++){const a=rnd(6.283),r=rnd(2,9),x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;if(!openNear(x,z))continue;const p=cellPos(cell(x,z)),y=ground(p.x,p.z);if(Math.hypot(p.x-sx,p.z-sz)<Math.hypot(c.x-sx,c.z-sz)-2)continue;if(!clearLine(sx,y+1.2,sz,p.x,y+.7,p.z))return p}return null}
 function crowdHelp(x,z){if(isNet())return;for(const c of crowd)if((c.st==='flee'||c.st==='hide'||c.st==='duck')&&Math.hypot(c.x-x,c.z-z)<14)c.helped=true}
-function civHit(c,d){if(c.st==='down')return;c.st='down';c.dead=.001;c.fall=Math.random()<.5?1:-1;c.push=1.2;c.pd=d;c.tm=7;snd.flesh(c.x,c.z);crowdPanic(c.x,c.z,'shot',true);
+function civHit(c,d){if(c.st==='down')return;civDone(c,false);c.st='down';c.dead=.001;c.fall=Math.random()<.5?1:-1;c.push=1.2;c.pd=d;c.tm=7;snd.flesh(c.x,c.z);crowdPanic(c.x,c.z,'shot',true);
   if(!isNet()){au.carry=Math.max(0,au.carry-20);hudK='';killCard('',[['Civilian hit','−20']])}}
 function rayC(o,d,max){let best=null;for(const c of crowd){if(!c.J||c.st==='safe'||c.st==='down')continue;const dx=c.x-o[0],dz=c.z-o[2],q=dx*d[0]+dz*d[2];if(q<0||q>max+1)continue;const T=c.J;
   for(const[a,b,r]of[[T[0],T[3],.19],[T[4],T[4],.13],[T[11],T[13],.1],[T[14],T[16],.1]]){const h=raySphereCaps(o,d,a,b,r);if(h&&h<max&&(!best||h<best.t))best={t:h,c,p:[o[0]+d[0]*h,o[1]+d[1]*h,o[2]+d[2]*h]}}}return best}
@@ -66,13 +66,15 @@ function crowdTick(dt){calmT+=dt;if(!crowdOn()){if(crowd.length&&G.state!=='play
     case'sit':c.vx=c.vz=0;if(c.tm<=0||c.slot.it.hide){c.y=ground(c.x,c.z);calmNext(c)}break;
     case'freeze':c.vx=damp(c.vx,0,12,dt);c.vz=damp(c.vz,0,12,dt);c.hy=clamp(Math.atan2(c.src[0]-c.x,c.src[1]-c.z)-c.yaw,-1.2,1.2);if(c.tm<=0){if(c.slot&&c.st==='freeze'&&c.sit)c.y=ground(c.x,c.z);c.slot=null;if(c.brave<.3){c.st='decide'}else{c.st='duck';c.tm=rnd(.3,1.2)}}break;
     case'duck':c.vx=damp(c.vx,0,10,dt);c.vz=damp(c.vz,0,10,dt);if(c.tm<=0)c.st='decide';break;
-    case'decide':{c.hy=0;const hide=Math.random()<.25&&coverSpot(c);if(hide){c.st='toHide';goTo(c,hide.x,hide.z,true)}else{c.ex=pickExit(c);c.st='flee';c.exitTry=0;if(c.ex)goTo(c,c.ex.x,c.ex.z,true)}break}
+    case'grab':if(c.box&&c.box.hide||c.tm<=0){c.wj=null;c.st='flee';c.path=null;c.exitTry=0;break}if(c.path||crowdQ.some(q=>q[0]===c))followPath(c,c.run,dt);else if(Math.hypot(c.box.x-c.x,c.box.z-c.z)<1.6){c.box.hide=true;line('Someone ran off with '+(c.box.kind==='ammo'?'an ammo box':'a med kit'));c.st='flee';c.path=null;c.exitTry=0}else c.tm=0;break;
+    case'watch':c.vx=damp(c.vx,0,10,dt);c.vz=damp(c.vz,0,10,dt);if(c.src){let w=Math.atan2(c.src[0]-c.x,c.src[1]-c.z)-c.yaw;c.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*4)}if(c.tm<=0)c.st='decide';break;
+    case'decide':{c.hy=0;if(c.wj&&c.wj.d.action==='wander')c.stare=1,civDone(c,true);if(!c.stare&&civDecide(c))break;c.stare=0;const hide=Math.random()<.25&&coverSpot(c);if(hide){c.st='toHide';goTo(c,hide.x,hide.z,true)}else{c.ex=pickExit(c);c.st='flee';c.exitTry=0;if(c.ex)goTo(c,c.ex.x,c.ex.z,true)}break}
     case'toHide':if(!c.path&&!crowdQ.some(q=>q[0]===c)){c.st='hide';c.tm=rnd(6,14)}else{const k=c.src?Math.hypot(c.x-c.src[0],c.z-c.src[1]):99;followPath(c,c.run*(k<20?1:.8),dt)}break;
     case'hide':c.vx=damp(c.vx,0,10,dt);c.vz=damp(c.vz,0,10,dt);if(c.src)c.yaw+=Math.atan2(Math.sin(Math.atan2(c.x-c.src[0],c.z-c.src[1])-c.yaw),Math.cos(Math.atan2(c.x-c.src[0],c.z-c.src[1])-c.yaw))*dt*3;if(calmT>14&&c.tm<=0){c.st='decide';c.src=c.src||[pl.x,pl.z]}break;
-    case'flee':{const waiting=crowdQ.some(q=>q[0]===c);if(waiting||!c.path){if(!waiting&&!c.path&&c.exitTry<3&&c.ex&&Math.hypot(c.ex.x-c.x,c.ex.z-c.z)>2){c.ex=pickExit(c);if(c.ex)goTo(c,c.ex.x,c.ex.z,true)}
+    case'flee':{const waiting=crowdQ.some(q=>q[0]===c);if(waiting||!c.path){if(!waiting&&!c.ex)c.ex=pickExit(c);if(!waiting&&!c.path&&c.exitTry<3&&c.ex&&Math.hypot(c.ex.x-c.x,c.ex.z-c.z)>2){c.ex=pickExit(c);if(c.ex)goTo(c,c.ex.x,c.ex.z,true)}
         // until the route is ready, just get away from the sound
         const[sx,sz]=c.src;const ax=c.x-sx,az=c.z-sz,L=Math.hypot(ax,az)||1;steer(c,c.x+ax/L*4,c.z+az/L*4,c.run*.7,dt)}
-      else if(followPath(c,c.run,dt)){c.st='safe';if(!isNet()&&(c.helped||Math.hypot(c.x-pl.x,c.z-pl.z)<12)){earn(8);killCard('',[['Civilian safe',8]])}}
+      else if(followPath(c,c.run,dt)){c.st='safe';civDone(c,true);if(!isNet()&&(c.helped||Math.hypot(c.x-pl.x,c.z-pl.z)<12)){earn(8);killCard('',[['Civilian safe',8]])}}
       if(Math.hypot(c.x-pl.x,c.z-pl.z)<9&&Math.random()<dt)c.helped=c.helped||false;break}
     case'down':c.vx=c.vz=0;c.dead=Math.min(1,c.dead+dt*1.6);if(c.tm<=0)c.st='safe';break}
     // move, slide off walls, follow the floor

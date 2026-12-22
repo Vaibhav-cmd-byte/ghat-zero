@@ -26,6 +26,17 @@ The first round starts with a short training (`www/guide.js`). Kills show a COD-
 - Bring it to the gold light, marked BANK on the map, and stand in it. Go down first and you lose what you carried.
 - Aura counts double in the last 30 seconds. Most banked wins.
 
+## Rivals with moods
+
+Every offline rival has a mind of their own (`www/mind.js`, built on `www/citymind.js`). It decides what they want; `www/enemy-ai.js` still does the moving and shooting.
+
+- They start careful, win, get **reckless** and charge you. If it goes wrong they regret it and fight from cover, until the regret fades.
+- Bored ones drift off **distracted**. Losing ones **back off**: hold fire for a moment and they leave you alone for 30 seconds, and you earn Aura.
+- Their minds are saved under their names, so they remember you in the next round.
+- In the crowd, some people run, some stop and stare, some hide, and some run off with a box you did not pick up.
+- Settings > **Rivals with moods** turns it off. It is never used in Waves or Friends.
+- Checks: `tests/mind.js`. The logic alone: `node www/citymind.js --check`.
+
 ## Friends (online)
 
 Menu > Friends > type your name > **Make a room**, then send the link or the 6-letter code. Works between the Android app, iPhone Safari and PC. 5-minute rounds, most kills wins.
@@ -66,6 +77,8 @@ npm start
 | File | What it does |
 |---|---|
 | `www/enemy-ai.js` | The bots' brain: senses, memory, decisions, aim |
+| `www/citymind.js` | The mood logic on its own: confidence, regret, boredom, freedom. No game code |
+| `www/mind.js` | Puts that logic into rivals and the crowd |
 | `www/help.js` | Enemy markers, aim help, tips, Aura, auto quality, speed test |
 | `tests/stress.js` | In-page stress tests: loot, zone, player types, edge cases |
 | `www/net.js` | Friends mode: rooms, phone-to-phone links, lag handling, hits |
