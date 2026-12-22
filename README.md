@@ -18,12 +18,12 @@ A first-person battle royale you can play fully offline, or with friends over th
 
 The stronger your aura, the more they hunt you. 8 players, 3 minutes, small arena.
 
-The light went out over the ghats, and anyone who loses all their Aura becomes one of the infected. Your little brother Chhotu is one of them. Bring him enough Aura and he comes home, then help Nani, Raju, Masterji and Meera. Each one gives you a perk. The first round starts with a short playable guide (`www/guide.js`).
+The first round starts with a short training (`www/guide.js`). Kills show a COD-style card (Eliminated, score lines, medals) and the round ends on a Victory/Defeat scoreboard.
 
 - Kills give you Aura. Killing a player takes everything they are carrying.
 - Carrying Aura makes you glow: faster and stronger, but easier to see and easier to hurt.
 - The brightest player wears the crown. Past 90 Aura everyone, zombies too, goes after them.
-- Bring it back to the person you are saving. They stand in the gold light, marked by name on the map. Go down first and you lose what you carried.
+- Bring it to the gold light, marked BANK on the map, and stand in it. Go down first and you lose what you carried.
 - Aura counts double in the last 30 seconds. Most banked wins.
 
 ## Friends (online)
