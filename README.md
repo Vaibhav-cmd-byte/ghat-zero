@@ -84,3 +84,7 @@ Every push to `main` builds a new APK and redeploys the website.
 Check that you have the right to redistribute both before making this repository or the game public.
 
 The signing key in `android-extra` is a throwaway key for direct APK installs. Use a new private key for the Play Store.
+
+## Your soldier
+
+`www/soldier.js` is the user's soldier outfit and helmet (FBX), converted by `tools/soldier/conv.py` onto the game's 17-bone rig and reduced to about 31k triangles. It shows on the Profile screen, and as your body in third person (Settings > Third person view). Scoping in switches back to first person.
