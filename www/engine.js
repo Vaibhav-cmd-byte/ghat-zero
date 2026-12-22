@@ -176,7 +176,8 @@ S.fxaa=[QUAD+`gl_Position=vec4(p,0.,1.);}`,`uniform sampler2D uS;uniform vec2 uR
  float lo=min(M.a,min(min(a,b),min(c,d))),hi=max(M.a,max(max(a,b),max(c,d)));vec2 D=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float r=max((a+b+c+d)*.03,.0078),m=1./(min(abs(D.x),abs(D.y))+r);D=clamp(D*m,-8.,8.)*e;
  vec3 A=.5*(texture(uS,u+D*(1./3.-.5)).rgb+texture(uS,u+D*(2./3.-.5)).rgb),B=A*.5+.25*(texture(uS,u-D*.5).rgb+texture(uS,u+D*.5).rgb);float l=dot(B,vec3(.299,.587,.114));vec3 k=(l<lo||l>hi)?A:B;
  vec3 n=(texture(uS,u+vec2(e.x,0.)).rgb+texture(uS,u-vec2(e.x,0.)).rgb+texture(uS,u+vec2(0.,e.y)).rgb+texture(uS,u-vec2(0.,e.y)).rgb)*.25;o=vec4(clamp(k+(M.rgb-n)*.5,0.,1.),1.);}`];
-// procedural surface textures, drawn once on the GPU: A = colour + paint mask, B = normal, roughness, cavity
+// procedural surface textures: A = colour + paint mask, B = normal, roughness, cavity. This shader is far too heavy to run while a phone
+// loads, so its output ships as images in www/tex (see tools/textures/bake.py). It only runs live for High and Ultra, or if the images are missing
 S.tex=[QUAD+`gl_Position=vec4(p,0.,1.);}`,`uniform float uL;uniform float uO;uniform vec2 uRes;out vec4 o;
 float H(ivec2 p,int s){uvec2 q=uvec2(p)*uvec2(1597334677u,3812015801u);uint n=(q.x^q.y^uint(s)*2798796415u)*1597334677u;n^=n>>15;n*=2246822519u;n^=n>>13;return float(n&0xffffffu)/16777215.;}
 float N(vec2 u,int P,int s){vec2 p=u*float(P);ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
@@ -208,11 +209,13 @@ void main(){vec2 u=gl_FragCoord.xy/uRes;if(uL>12.5&&uL<13.5){o=vec4(F(u,4,1)*1.2
  float h=S(u);vec3 c=col;vec4 k=hh;if(uO<.5){o=vec4(clamp(c,0.,1.),k.z);return;}
  float e=1./uRes.x;float x=S(u+vec2(e,0.)),y=S(u+vec2(0.,e)),x2=S(u-vec2(e,0.)),y2=S(u-vec2(0.,e));float s=uRes.x*.012;vec3 n=normalize(vec3((x2-x)*s,(y2-y)*s,1.));
  float d=4.*e;float cv=h-(S(u+vec2(d,0.))+S(u-vec2(d,0.))+S(u+vec2(0.,d))+S(u-vec2(0.,d)))*.25;o=vec4(n.xy*.5+.5,k.y,clamp(.88+cv*2.2,.25,1.));}`];
+S.bake=[QUAD+`gl_Position=vec4(p,0.,1.);}`,`uniform sampler2D uS,uSoft;uniform float uL;out vec4 o;void main(){int l=int(uL+.5);ivec2 q=ivec2(gl_FragCoord.xy)+ivec2(l%4,l/4)*512;o=vec4(texelFetch(uS,q,0).rgb,texelFetch(uSoft,q,0).r);}`];
 S.blit=[QUAD+`gl_Position=vec4(p,0.,1.);}`,`uniform sampler2D uS;uniform vec2 uRes;out vec4 o;void main(){o=texture(uS,gl_FragCoord.xy/uRes);}`];
 
 // ---- programs --------------------------------------------------------------
 const P={};
-function compileAll(){const tmp=[];for(const k in S){const p=gl.createProgram();S[k].forEach((s,i)=>{const h=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(h,HEAD+s);gl.compileShader(h);gl.attachShader(p,h);p['s'+i]=h});gl.linkProgram(p);tmp.push([k,p])}
+const compileOne=k=>compileAll([k]);
+function compileAll(keys=Object.keys(S).filter(k=>k!=='tex')){const tmp=[];for(const k of keys){const p=gl.createProgram();S[k].forEach((s,i)=>{const h=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(h,HEAD+s);gl.compileShader(h);gl.attachShader(p,h);p['s'+i]=h});gl.linkProgram(p);tmp.push([k,p])}
   for(const[k,p]of tmp){if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(k+': '+(gl.getShaderInfoLog(p.s0)||'')+(gl.getShaderInfoLog(p.s1)||'')+gl.getProgramInfoLog(p));
     const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i),nm=a.name.replace('[0]','');u[nm]=gl.getUniformLocation(p,a.name)}P[k]={p,u}}}
 const UNIT={uShS:0,uShD:1,uTA:2,uTB:3,uMat:4,uSg:5,uTex:6,uC:7,uBl:8,uA:9,uD:10,uS:11,uSoft:12};
@@ -224,7 +227,18 @@ function lightUniforms(u){const c=E.cam;if(u.uSun)gl.uniform3fv(u.uSun,E.sun);if
   if(u.uLP){gl.uniform4fv(u.uLP,E.lp);gl.uniform3fv(u.uLC,E.lc)}}
 
 // ---- textures --------------------------------------------------------------
-function makeTextures(sz){const N=16;const mk=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(sz)+1,gl.RGBA8,sz,sz,N);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return t};
+// the ready-made textures; without them (a very old cache) the heavy shader fills in
+async function loadBaked(){const one=n=>new Promise((r,j)=>{const im=new Image();im.onload=()=>im.naturalWidth===2048?r(im):j(Error('size'));im.onerror=()=>j(Error(n));im.src='tex/'+n+'.jpg'});try{E.baked=await Promise.all(['a','ax','b','bx'].map(one))}catch(e){console.warn('textures',e);E.baked=null}}
+function bakedTextures(){const N=16,sz=512,ex=gl.getExtension('EXT_texture_filter_anisotropic'),fb=gl.createFramebuffer();if(E.ta){gl.deleteTexture(E.ta);gl.deleteTexture(E.tb)}
+  const up=(im,unit)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.BROWSER_DEFAULT_WEBGL);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);return t};
+  gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);const u=use('bake');gl.bindVertexArray(E.nov);
+  [E.ta,E.tb]=[0,1].map(o=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,10,gl.RGBA8,sz,sz,N);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    const c=up(E.baked[o*2],UNIT.uS),x=up(E.baked[o*2+1],UNIT.uSoft);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,sz,sz);
+    for(let l=0;l<N;l++){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,t,0,l);gl.uniform1f(u.uL,l);gl.drawArrays(gl.TRIANGLES,0,3)}
+    gl.deleteTexture(c);gl.deleteTexture(x);gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.generateMipmap(gl.TEXTURE_2D_ARRAY);if(ex)gl.texParameterf(gl.TEXTURE_2D_ARRAY,ex.TEXTURE_MAX_ANISOTROPY_EXT,4);return t});gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb)}
+// wait until the graphics chip has really finished what it was given (at most 15 s), so the loading screen tells the truth
+async function gpuDone(){if(!gl||gl.isContextLost())return;const s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);if(!s)return;gl.flush();const t=performance.now();while(performance.now()-t<15000){const r=gl.clientWaitSync(s,0,0);if(r===gl.ALREADY_SIGNALED||r===gl.CONDITION_SATISFIED||r===gl.WAIT_FAILED)break;await new Promise(r=>setTimeout(r,8))}gl.deleteSync(s)}
+function makeTextures(sz){if(sz<=512&&E.baked)return bakedTextures();if(!P.tex)compileOne('tex');const N=16;const mk=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(sz)+1,gl.RGBA8,sz,sz,N);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);return t};
   if(E.ta){gl.deleteTexture(E.ta);gl.deleteTexture(E.tb)}
   E.ta=mk();E.tb=mk();const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,sz,sz);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
   const u=use('tex');gl.uniform2f(u.uRes,sz,sz);const ex=gl.getExtension('EXT_texture_filter_anisotropic');gl.bindVertexArray(E.nov);
