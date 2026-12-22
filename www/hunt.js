@@ -16,10 +16,10 @@ const SHARE_URL='https://vaibhav-cmd-byte.github.io/ghat-zero/';
 
 // The stock brain decides how to fight. This only gives it somewhere to be: a bank, or the brightest player.
 let HuntBrain=null;
-function makeBrain(b){if(!HuntBrain)HuntBrain=class extends AI.EnemyBrain{
+function makeBrain(b,dif){if(!HuntBrain)HuntBrain=class extends AI.EnemyBrain{
     think(me,world){super.think(me,world);if(['ambush','hunt','zone'].includes(this.state)||(this.state==='loot'&&me.reserve>30)){this.goal=huntGoal(me);if(this.goal){this.state='seek';this.peek=null}}}
     do_seek(cmd,me,world){const g=this.goal;if(!g)return this.do_ambush(cmd,me,world);if(g.bank&&Math.hypot(g.x-me.pos.x,g.z-me.pos.z)<1.1){cmd.stance='crouch';this.watch(cmd,me);return}this.go(cmd,me,g,'run','stand')}};
-  return new HuntBrain({id:b.id,difficulty:hunt.ease?SKILL.auraEasy:SKILL.aura})}
+  return new HuntBrain({id:b.id,difficulty:dif||(hunt.ease?SKILL.auraEasy:SKILL.aura)})}
 function huntGoal(b){const D=p=>Math.hypot(p.x-b.x,p.z-b.z);
   if(b.carry>=b.greed*(b.wj&&b.wj.task.kind==='carry'&&b.wj.d.action==='shortcut'?2.2:1)||(b.carry>0&&hunt.t<22)){let k=null;for(const p of hunt.spots)if(!k||D(p)<D(k))k=p;if(k)return b.g={x:k.x,y:k.y,z:k.z,bank:1}}
   if(b.g&&!b.g.bank&&b.gT>E.time&&D(b.g)>5)return b.g;b.gT=E.time+rnd(1.4,2.6);let t=null;const L=hunt.lead;

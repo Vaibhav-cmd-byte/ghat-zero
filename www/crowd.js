@@ -9,7 +9,7 @@ function brkBreak(it,by,remote){if(!it||it.hide)return;it.hide=true;for(const b 
   for(let i=0;i<8;i++){const a=rnd(6.283);part({x:it.x,y:y,z:it.z,vx:Math.cos(a)*rnd(.3,1.4),vy:rnd(.2,1),vz:Math.sin(a)*rnd(.3,1.4),g:-.1,dr:1.4,l:rnd(1.2,2.4),s0:.3,s1:1.2,r:.16,gc:.13,b:.1,a:.45})}
   snd.impact(it.x,it.z,it.name==='Matka_Stack'?'stone':'wood');snd.thud(it.x,it.z);const d=Math.hypot(it.x-pl.x,it.z-pl.z);if(d<12)pl.shake=Math.max(pl.shake,.35*(1-d/12));
   crowdPanic(it.x,it.z,'boom',!remote);for(const c2 of crowd)if(c2.st==='hide'&&Math.hypot(c2.x-it.x,c2.z-it.z)<2.5){c2.st='duck';c2.tm=.2}
-  if(!remote&&isNet()&&by===you)netAll({k:'brk',i:W.brk.indexOf(it)})}
+  if(!remote&&isNet()&&(by===you||by&&by.q&&!by.net))netAll({k:'brk',i:W.brk.indexOf(it)})}
 function brkReset(){for(const it of W.brk||[]){it.hide=false;it.hp=it.hp0;for(const b of it.bx)b.off=false}}
 
 // ---- the crowd -------------------------------------------------------
@@ -55,7 +55,7 @@ function steer(c,tx,tz,sp,dt){let dx=tx-c.x,dz=tz-c.z,L=Math.hypot(dx,dz)||1;dx/
 function followPath(c,sp,dt){if(!c.path||!c.path.length)return true;while(c.path.length>1&&Math.hypot(c.path[0].x-c.x,c.path[0].z-c.z)<.9)c.path.shift();const q=c.path[0],L=steer(c,q.x,q.z,sp,dt);if(c.path.length===1&&L<.6){c.path=null;return true}return false}
 function crowdTick(dt){calmT+=dt;if(!crowdOn()){if(crowd.length&&G.state!=='play')crowd=[];return}crowdSetup();
   // keep about 22 people around you; refill out of sight, recycle the far ones
-  const live=crowd.filter(c=>c.st!=='safe');if(calmT>20&&live.length<(E.lite?12:CROWD_N)&&!pl.air&&Math.random()<dt*3){const p=spawnPoint(crowd.length>0);if(p){const c=mkCiv(p);crowd.push(c);calmNext(c)}}
+  const live=crowd.filter(c=>c.st!=='safe');if(calmT>20&&live.length<(isNet()?E.lite?6:10:E.lite?12:CROWD_N)&&!pl.air&&Math.random()<dt*3){const p=spawnPoint(crowd.length>0);if(p){const c=mkCiv(p);crowd.push(c);calmNext(c)}}
   if(calmT>20)crowd=crowd.filter(c=>c.keep?c.st!=='safe':!(c.st==='safe'||(c.st!=='down'&&Math.hypot(c.x-pl.x,c.z-pl.z)>70)));
   for(let n=0;n<3&&crowdQ.length;n++){const[c,x,z,run]=crowdQ.shift();if(!crowd.includes(c))continue;const p=findPath(c.x,c.z,x,z,run?9000:5000);c.path=p&&p.length?p:null;if(!c.path){if(run)c.exitTry=(c.exitTry||0)+1;else{c.st='idle';c.tm=rnd(1,3)}}}
   for(const c of crowd){c.t+=dt;const ox=c.x,oz=c.z;c.tm-=dt;

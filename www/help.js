@@ -12,7 +12,7 @@ const foes=()=>bots.length?bots.concat(zs):zs.slice();
 let spotN=0;
 function spotTick(dt){const H=helpLv(),c=camF;if(!c)return;spotN++;const L=foes();for(let i=0;i<L.length;i++){const z=L[i];if(z.dead){z.spot=0;z.vis=false;continue}z.spot=Math.max(0,(z.spot||0)-dt);
     if((spotN+i)%7===0||z.vis===undefined){const h=z.head||[z.x,z.y+1.5,z.z],[a,d]=angTo(h,c);z.d=d;z.vis=d<110&&a<1.15&&(clearLine(c.pos[0],c.pos[1],c.pos[2],h[0],h[1],h[2])||clearLine(c.pos[0],c.pos[1],c.pos[2],z.x,z.y+.9,z.z));
-      if(z.vis){const near=z.brain?(H===2?85:60):(H===2?38:0),aimed=a<(gun.ads>.5?.05:.13);if(z.net)z.spot=.4;else if(H===2&&d<near||H===1&&d<near&&(aimed||z.cmd&&z.cmd.fire))z.spot=H===2?.5:1.6}}
+      if(z.vis){const near=z.brain?(H===2?85:60):(H===2?38:0),aimed=a<(gun.ads>.5?.05:.13);if(z.net&&!z.net.bot)z.spot=.4;else if(H===2&&d<near||H===1&&d<near&&(aimed||z.cmd&&z.cmd.fire))z.spot=H===2?.5:1.6}}
     // rim light: warm for players, sick green for zombies, stronger while spotted
     const k=(H===2?.95:H===1?.6:.26)+(z.spot>0?.35:0),r=z.rim||(z.rim=new Float32Array(4));if(z.brain&&isHunt()&&z.carry>=20)r.set([2.4,1.5,.35,.7+.9*glow(z.carry)]);else if(z.brain)r.set([1.5,.62,.25,k]);else r.set([.55,1.35,.42,k*.9])}}
 function marksTick(){const K=$('marks'),H=helpLv();let n=0;const used=[];if(BR()&&G.state==='play'&&!gone()&&H>0&&!mapBig)for(const z of foes().sort((a,b)=>(a.d||999)-(b.d||999))){if(z.dead||!(z.spot>0)||!z.vis||(isHunt()&&z===hunt.lead))continue;const m=camF.vp,h=z.head||[z.x,z.y+1.6,z.z],p=[h[0],h[1]+.36,h[2]],w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<.5)continue;const q=M4.pt(m,p),X=(q[0]/w*.5+.5)*innerWidth,Y=(.5-q[1]/w*.5)*innerHeight;if(X<0||X>innerWidth||Y<0||Y>innerHeight)continue;

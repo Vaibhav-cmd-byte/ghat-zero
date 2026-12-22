@@ -1,0 +1,43 @@
+// ---------------------------------------------------------------- netbots.js: enemy bots in Friends rooms
+'use strict';
+// The room's creator picks how many bots and how hard. One phone, the "owner", thinks for all of them: the longest-standing player
+// who is still sending. It tells the others 10 times a second where the bots are; they draw them exactly like friends.
+// If the owner leaves or puts the game in the background, the next player's phone takes the same bots over.
+//  - You shoot a bot: your phone decides the hit, the owner takes the health off. A bot shoots you: the owner decides, your phone takes the damage.
+const NB={max:7,dmg:{easy:4.5,medium:6,hard:9},word:{easy:'Easy',medium:'Medium',hard:'Hard'},own:false,flip:0,sendT:0,from:null};
+net.nb=[];
+const nbClean=b=>({n:num(b&&b.n,0,NB.max)|0,l:b&&MODE[b.l]&&b.l!=='waves'&&NB.dmg[b.l]?b.l:'medium',nm:num(b&&b.nm,0,19)|0});
+const nbPick=()=>nbClean({...store.get('nbots',{n:5,l:'medium'}),nm:Math.floor(rnd(20))});
+const nbSay=b=>b&&b.n?`${b.n} ${NB.word[b.l]} bot${b.n>1?'s':''}`:'No bots';
+const nbById=id=>net.nb.find(b=>b.id===id),netWho=id=>net.peers.get(id)||nbById(id);
+// lowest rank that has been heard from in the last 3 s (a phone in the background goes quiet)
+function nbOwner(){const t=nowMs();let o={rank:net.rank,me:1};for(const p of net.peers.values())if(p.open&&p.rank<o.rank&&t-p.snap<3000)o=p;return o}
+const nbFresh=q=>Object.assign(q,{buf:[],off:null,os:undefined,dl:0,m0:1e15,m1:1e15,mt:0,iv:100,jit:0,shotN:null});
+function nbStart(B){net.nb=[];net.bots=B=nbClean(B);MODE.friends.dmg=NB.dmg[B.l];minds.on=false;hunt.lead=null;for(const p of net.peers.values())p.snap=nowMs();NB.own=!!nbOwner().me;NB.flip=0;NB.from=null;
+  for(let i=0;i<B.n;i++){G.nm=B.nm;const s=NB.own?huntSpot(20):{x:zone.x,z:zone.z},b=makeBot(i,s.x,s.z,B.l),h=(B.nm*31+i*17+7)>>>0,o=OUT[i%3],q=(a,k)=>a[(h>>k)%a.length];
+    b.id='nb'+i;b.pal.set([...q([[.30,.19,.125],[.38,.255,.18],[.21,.13,.085]],1),...q(o[1],0),...q(o[2],2),...q(o[3],1)]);b.deaths=0;b.ep=1;b.carry=0;b.greed=99;b.n=0;b.q=nbFresh({bot:b,id:b.id,name:b.name,open:true,snap:nowMs(),epS:null});net.nb.push(b);NB.own?nbTake(b):nbGive(b)}G.nm=0}
+function nbTake(b){const q=b.q;b.net=null;if(q.epS!==null)b.ep=q.epS;else if(!bots.includes(b)){if(NB.from!==null||b.x===zone.x&&b.z===zone.z){const s=huntSpot(18);Object.assign(b,{x:s.x,y:s.y,z:s.z})}bots.push(b)}b.path=b.goal=b.g=null;b.job=null;b.busy=false;b.acc=0;b.cd=0;b.safe=b.away=false;b.stuck=0;if(!b.dead)b.hp=Math.max(b.hp,1);b.brain=makeBrain(b,SKILL[net.bots.l])}
+function nbGive(b){const q=b.q;nbFresh(q);q.snap=nowMs();q.epS=bots.includes(b)?b.ep:null;b.net=q;b.brain=NOBRAIN;b.firing=false}
+// ---- once a frame, on every phone
+function nbTick(dt){if(!net.nb.length)return;const o=nbOwner(),want=!!o.me;if(want!==NB.own){if((NB.flip+=dt)>.5){NB.flip=0;NB.own=want;NB.from=null;for(const b of net.nb)want?nbTake(b):nbGive(b)}}else NB.flip=0;
+  if(!NB.own)return;
+  for(const b of net.nb)if(b.dead>3.4){const p=huntSpot(18);Object.assign(b,{x:p.x,y:p.y,z:p.z,dead:0,hp:MODE.friends.hp,k:'human',sink:0,push:0,ammo:30,reserve:90,meds:1,job:null,busy:false,st:0,vx:0,vz:0,path:null,goal:null,g:null,sv:0,stuck:0,spot:0,J:null,head:null,first:undefined,ep:(b.ep+1)&255});b.pos.x=p.x;b.pos.y=p.y;b.pos.z=p.z;b.brain=makeBrain(b,SKILL[net.bots.l])}else if(!b.dead&&b.reserve<30)b.reserve=90;
+  if((NB.sendT-=dt)<=0){NB.sendT=Math.max(0,NB.sendT+.1);if(ready().length)netAll({k:'bs',t:Math.round(nowMs()),s:nbPack()})}}
+// 18 bytes a bot: 7 bots fit in one 180 byte message
+function nbPack(){const L=net.nb,D=new DataView(new ArrayBuffer(L.length*18));L.forEach((b,i)=>{const o=i*18;D.setInt16(o,i16(b.x*100));D.setInt16(o+2,i16(b.y*100));D.setInt16(o+4,i16(b.z*100));D.setInt16(o+6,i16(wrapA(b.yaw)*10000));D.setInt8(o+8,clamp(Math.round(b.aimP*80),-127,127));D.setInt8(o+9,clamp(Math.round(b.vel.x*12),-127,127));D.setInt8(o+10,clamp(Math.round(b.vel.z*12),-127,127));
+    D.setUint8(o+11,(b.stance==='crouch'?1:0)|(b.dead?2:0)|(b.job==='reload'?4:0)|(b.job==='heal'?8:0)|(b.rd>.5?16:0)|(b.stance==='prone'?128:0));D.setUint8(o+12,clamp(Math.ceil(b.hp),0,255));D.setUint8(o+13,b.n&255);D.setUint8(o+14,b.ep);D.setUint8(o+15,b.kills&255);D.setUint8(o+16,b.deaths&255)});return btoa(String.fromCharCode(...new Uint8Array(D.buffer)))}
+function nbState(p,m){if(NB.own||!isNet()||nbOwner()!==p||typeof m.s!=='string'||m.s.length>300||!Number.isFinite(m.t))return;let a;try{a=Uint8Array.from(atob(m.s),c=>c.charCodeAt(0))}catch{return}const D=new DataView(a.buffer),same=NB.from===p.id;NB.from=p.id;
+  net.nb.forEach((b,i)=>{const o=i*18,q=b.q;if(!b.net||o+18>a.length)return;if(!same)nbFresh(q);b.kills=Math.max(b.kills,D.getUint8(o+15));b.deaths=Math.max(b.deaths,D.getUint8(o+16));
+    netTake(q,{t:m.t,x:clamp(D.getInt16(o)/100,-LIM.x,LIM.x),y:D.getInt16(o+2)/100,z:clamp(D.getInt16(o+4)/100,LIM.z0,LIM.z1),yaw:D.getInt16(o+6)/10000,pit:D.getInt8(o+8)/80,vx:D.getInt8(o+9)/12,vz:D.getInt8(o+10)/12,f:D.getUint8(o+11),hp:D.getUint8(o+12),n:D.getUint8(o+13),ep:D.getUint8(o+14)})})}
+// ---- hits
+function nbHit(b,dmg,d,head){const o=nbOwner();if(!o.me)netSend(o,{k:'bh',i:+b.id.slice(2),d:Math.round(dmg),h:head?1:0,e:b.q.epS})}
+function nbHurt(p,m){if(!NB.own||!isNet()||G.state!=='play'||!p.body)return;const b=net.nb[num(m.i,0,NB.max)|0],t=nowMs();if(!b||b.dead||m.e!==b.ep)return;p.bw=(p.bw||[]).filter(x=>t-x<1000);if(p.bw.length>=16)return;p.bw.push(t);hurtBot(b,num(m.d,1,150),norm([b.x-p.body.x,.01,b.z-p.body.z]),p.body,!!m.h)}
+function nbShoots(b,p){if(p.safe||!p.net.open)return;netSend(p.net,{k:'bf',i:+b.id.slice(2),e:p.net.epS})}
+function nbShot(p,m){const b=net.nb[num(m.i,0,NB.max)|0];if(!b||nbOwner()!==p||!isNet()||G.state!=='play'||gone()||pl.safe>0||m.e!==(net.ep&255))return;const t=nowMs();NB.hw=(NB.hw||[]).filter(x=>t-x<1000);if(NB.hw.length>=30)return;NB.hw.push(t);net.lastBy=b.id;net.lastT=t;net.lastH=false;hurtP(MODE.friends.dmg,b.x,b.z,b.name)}
+// a bot went down on the owner's phone
+function nbKilled(b,by,head){b.deaths++;const id=by===you?net.id:by&&by.id||'';if(by&&by.q&&by!==b)by.kills++;netAll({k:'bd',i:+b.id.slice(2),by:id,h:head?1:0});nbTell(b,id,head)}
+function nbDied(p,m){if(NB.own||!isNet()||nbOwner()!==p)return;const b=net.nb[num(m.i,0,NB.max)|0];if(!b)return;if(!b.dead&&bots.includes(b))netFall(b);nbTell(b,m.by,m.h)}
+function nbTell(b,id,head){if(id===net.id){net.kills++;G.kills++;if(head)G.heads++;gun.res=Math.min(270,gun.res+30);snd.kill();feed((head?'Headshot: ':'You took out ')+b.name,1);killCard(b.name,[[head?'Headshot':'Kill',1]]);hudK=''}else{const k=netWho(id);line(k?`${k.name} took out ${b.name}`:b.name+' went down')}}
+const nbRows=()=>net.nb.map(b=>({n:b.name,k:b.kills,d:b.deaths,bot:1}));
+// ---- the choice in the lobby
+{const n=$('lbBots'),l=$('lbBotL'),c=nbPick();n.value=c.n;l.value=c.l;const set=()=>{store.set('nbots',{n:+n.value,l:l.value});l.disabled=n.value==='0';if(net.on)netAll(hello());lobby()};l.disabled=!c.n;n.onchange=l.onchange=set}

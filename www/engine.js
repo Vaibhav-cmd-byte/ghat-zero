@@ -374,12 +374,20 @@ function lightMatrix(c,w,h,n,f){const s=E.sun,z=s,x=norm([z[2],0,-z[0]]),y=[z[1]
 E.shC=[0,-4,-46];
 function renderStaticShadow(){const m=E.shS,C=E.shC;m.m=lightMatrix(C,58,46,-150,150);gl.bindFramebuffer(gl.FRAMEBUFFER,m.f);gl.viewport(0,0,m.n,m.n);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);const u=use('depth');gl.uniformMatrix4fv(u.uVP,false,m.m);for(const i of E.inst)if(i.cast&&!i.dyn&&!i.hide&&Math.hypot(i.c[0]-C[0],i.c[2]-C[2])-i.r<78)drawInst(u,i,i.r<30||E.qk==='low');gl.disable(gl.POLYGON_OFFSET_FILL)}
 
+// While you run, the next shadow map is drawn into a spare one, a few buildings a frame, and swapped in when it is whole: no hitch
+let shJob=null;
+function shadowAhead(){const J=shJob;if(!J)return;let m=E.shB;if(!m||m.n!==E.shS.n){if(m){gl.deleteTexture(m.t);gl.deleteFramebuffer(m.f)}m=E.shB=shadowMap(E.shS.n)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,m.f);gl.viewport(0,0,m.n,m.n);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+  if(!J.L){m.m=lightMatrix(J.C,58,46,-150,150);gl.clear(gl.DEPTH_BUFFER_BIT);J.L=E.inst.filter(i=>i.cast&&!i.dyn&&!i.hide&&Math.hypot(i.c[0]-J.C[0],i.c[2]-J.C[2])-i.r<78);J.i=0}
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);const u=use('depth');gl.uniformMatrix4fv(u.uVP,false,m.m);let t=0;while(J.i<J.L.length&&t<16000){const i=J.L[J.i++],lo=i.r<30||E.qk==='low';drawInst(u,i,lo);t+=(lo&&i.m.lo?i.m.lo:i.m.n)/3}gl.disable(gl.POLYGON_OFFSET_FILL);
+  if(J.i>=J.L.length){E.shB=E.shS;E.shS=m;shJob=null}}
+
 // ---- dynamic instanced quads (particles, decals) -----------------------------
 function quadBuf(max){const a=gl.createVertexArray(),b=gl.createBuffer(),d=new Float32Array(max*12);gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d.byteLength,gl.DYNAMIC_DRAW);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,i*16);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null);return{a,b,d,max,n:0}}
 function drawQuads(q){if(!q.n)return;gl.bindVertexArray(q.a);gl.bindBuffer(gl.ARRAY_BUFFER,q.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,q.d.subarray(0,q.n*12));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,q.n)}
 
 const PRESET={lite:{name:'Lite (iPhone, small phones)',scale:.9,msaa:0,atmos:false,tex:256,ss:1024,sd:512,pcf:0,lodk:.32,dpr:1.25,max:8,cull:.034,grass:.15,gd:24},low:{name:'Low',scale:.62,msaa:0,atmos:false,tex:512,ss:2048,sd:512,pcf:0,lodk:.5,dpr:1.5,max:9,cull:.026,grass:.3,gd:34},medium:{name:'Medium',scale:.85,msaa:0,atmos:true,tex:512,ss:2048,sd:1024,pcf:0,lodk:.62,dpr:1.75,max:12,cull:.021,grass:.6,gd:46},high:{name:'High',scale:1,msaa:4,atmos:true,tex:1024,ss:4096,sd:1024,pcf:1,dpr:1.5,max:16,cull:.009,grass:1,gd:70},ultra:{name:'Ultra',scale:1,msaa:4,atmos:true,tex:1024,ss:4096,sd:2048,pcf:1,dpr:2.5,max:18,cull:.007,grass:1,gd:85}};
-function setQuality(k){E.qk=k;const q=E.q={...PRESET[E.lite?'lite':k==='auto'?(TOUCH?'medium':'high'):k]};q.ss=Math.min(q.ss,gl.getParameter(gl.MAX_TEXTURE_SIZE));E.dyn=1;if(E.texSize!==q.tex){makeTextures(q.tex);E.texSize=q.tex}for(const s of[E.shS,E.shD])if(s){gl.deleteTexture(s.t);gl.deleteFramebuffer(s.f)}E.shS=shadowMap(q.ss);E.shD=shadowMap(q.sd);E.shadowDirty=true;applySteps(k==='auto'?store.get(E.lite?'lstep':'step',0):0)}
+function setQuality(k){E.qk=k;const q=E.q={...PRESET[E.lite?'lite':k==='auto'?(TOUCH?'medium':'high'):k]};q.ss=Math.min(q.ss,gl.getParameter(gl.MAX_TEXTURE_SIZE));E.dyn=1;if(E.texSize!==q.tex){makeTextures(q.tex);E.texSize=q.tex}for(const s of[E.shS,E.shD])if(s){gl.deleteTexture(s.t);gl.deleteFramebuffer(s.f)}if(E.shB){gl.deleteTexture(E.shB.t);gl.deleteFramebuffer(E.shB.f);E.shB=null}shJob=null;E.shS=shadowMap(q.ss);E.shD=shadowMap(q.sd);E.shadowDirty=true;applySteps(k==='auto'?store.get(E.lite?'lstep':'step',0):0)}
 function resize(force){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,E.q.dpr);const cw=Math.max(2,Math.round(w*d)),ch=Math.max(2,Math.round(h*d));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;force=true}
   const s=E.q.scale*E.dyn,rw=Math.max(64,Math.round(cw*s/2)*2),rh=Math.max(64,Math.round(ch*s/2)*2);if(force||!E.rt||E.rt.w!==rw||E.rt.h!==rh)targets(rw,rh)}
 function initEngine(){if(!gl)throw Error('This browser has no WebGL2, which the game needs.');E.hdr=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));gl.getExtension('OES_texture_float_linear');E.nov=gl.createVertexArray();if(E.lite&&E.hdr&&gl.getExtension('EXT_color_buffer_float')){const t=tex2(4,4,gl.R11F_G11F_B10F,gl.RGB,gl.UNSIGNED_INT_10F_11F_11F_REV,true),f=fbo(t);E.r11=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);gl.deleteTexture(t)}if(!E.lite)compileAll();E.sun=norm([-.52,.33,.79]);E.sunC=[2.75,1.86,1.10];E.time=0;E.lp=new Float32Array(32);E.lc=new Float32Array(24);E.night=0;E.parts=quadBuf(1000);E.flash=quadBuf(24);E.dec=quadBuf(160)}
@@ -387,9 +395,9 @@ function initEngine(){if(!gl)throw Error('This browser has no WebGL2, which the 
 // ---- frame -------------------------------------------------------------------
 // f: {cam, zombies:[{bones,pal,seed,mesh}], gun:{vp,body,mag,hands:[[mesh,m]],cut}, casings, post}
 function renderFrame(f){const q=E.q,r=E.rt,c=E.cam=f.cam;E.tris=0;
-  {const fw=[-c.R[2][0],-c.R[2][2]],l=Math.hypot(...fw)||1,X=c.pos[0]+fw[0]/l*22,Z=c.pos[2]+fw[1]/l*22;if(Math.hypot(X-E.shC[0],Z-E.shC[2])>17){E.shC=[Math.round(X),-4,Math.round(Z)];E.shadowDirty=true}}
-  if(E.shadowDirty){E.shadowDirty=false;renderStaticShadow()}
-  bindTex(0,gl.TEXTURE_2D,null);bindTex(1,gl.TEXTURE_2D,null);
+  {const fw=[-c.R[2][0],-c.R[2][2]],l=Math.hypot(...fw)||1,X=c.pos[0]+fw[0]/l*22,Z=c.pos[2]+fw[1]/l*22;const far=Math.hypot(X-E.shC[0],Z-E.shC[2]);if(far>17&&(!shJob||far>45)){E.shC=[Math.round(X),-4,Math.round(Z)];if(far>45)E.shadowDirty=true;else shJob={C:E.shC}}}
+  if(E.shadowDirty){E.shadowDirty=false;shJob=null;renderStaticShadow()}
+  bindTex(0,gl.TEXTURE_2D,null);bindTex(1,gl.TEXTURE_2D,null);shadowAhead();
   // moving casters
   {const s=E.shD,fw=[-c.R[2][0],0,-c.R[2][2]];s.m=lightMatrix([c.pos[0]+fw[0]*11,c.pos[1]-1,c.pos[2]+fw[2]*11],19,15,-60,60);gl.bindFramebuffer(gl.FRAMEBUFFER,s.f);gl.viewport(0,0,s.n,s.n);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
     let u=use('skinD');gl.uniformMatrix4fv(u.uVP,false,s.m);for(const z of f.zombies){if(Math.hypot(z.x-c.pos[0],z.z-c.pos[2])>32)continue;gl.uniform4fv(u.uB,z.bones);gl.bindVertexArray(z.mesh.vao);const h=z.mesh.lo||z.mesh;gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.n,gl.UNSIGNED_INT,0)}

@@ -116,3 +116,7 @@ About every third building on the main bazaar street is a 3-storey house (`Ghar_
 `Auto` picks **Lite** on every iPhone and iPad, on phones that report 3 GB of memory or less, and on any phone where the page was killed while starting. Lite uses `#ifdef LITE` shaders (4 lights, one shadow tap, no normal maps), 256 px textures (`www/tex/lite-*.jpg`), smaller shadow maps and render size, a smaller crowd, and compiles its shaders one at a time. If it still crashes or runs slowly it goes lighter by itself. Lite is fixed at start, so switching to or from it reloads the page.
 
 `www/bodies.bin` holds the character bodies and gloves, sculpted ahead of time by `node tools/bodies/bake.js`. Run it again after changing `bodyMesh`, `handMesh` or `netMesh` in `www/world.js`.
+
+## Bots in Friends rooms
+
+`www/netbots.js`: whoever creates the room picks how many enemy bots (none to 7) and how hard. One phone, the longest-standing player's, runs them and sends their positions 10 times a second; the others draw them like friends. If that phone leaves or goes quiet for 3 s, the next player's phone takes the same bots over. The match server only relays, so nothing changes there.
