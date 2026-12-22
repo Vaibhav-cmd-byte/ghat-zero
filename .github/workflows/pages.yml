@@ -27,6 +27,8 @@ jobs:
       - run: |
           sed -i "s/'ghat-dev'/'ghat-${GITHUB_SHA::7}-${{ github.run_number }}'/" www/sw.js
           grep -q "ghat-${GITHUB_SHA::7}" www/sw.js
+          # the match server's address comes from the repo variable GZ_SERVER (not a secret: it is a public URL)
+          if [ -n "${{ vars.GZ_SERVER }}" ]; then sed -i "s#__GZ_SERVER__#${{ vars.GZ_SERVER }}#" www/netsrv.js; fi
           # versioned file names, so a page never mixes old and new scripts
           sed -i -E "s#(src=\"|from\"\./)([a-z-]+\.js)\"#\1\2?v=${GITHUB_SHA::7}\"#g" www/index.html
           test "$(grep -oE "\.js\?v=" www/index.html | wc -l)" -ge 8

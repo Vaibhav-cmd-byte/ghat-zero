@@ -90,7 +90,7 @@ h1,h2,b,.num{font-family:Teko,"Arial Narrow",sans-serif;font-weight:600;line-hei
   <div id="life"><b id="hp">100</b><i id="arm"><span id="arb"></span></i><i><span id="hpb"></span></i></div>
   <div id="ammo"><b id="mag">30</b> <span id="res">150</span><small><span id="mode" style="font:inherit">Auto</span> <span id="mk" style="font:inherit"></span></small></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hit"><i></i><i></i><i></i><i></i></div>
-  <div id="dirs"></div><div id="marks"></div><div id="feed"></div><div id="aur">Aura <span id="auC">0</span><small>banked <span id="auT">0</span></small><em id="lvl"></em></div><div id="halo"></div><div id="board"></div><div id="crown" hidden><i></i><span></span></div><div id="near" hidden><svg id="nearA" viewBox="0 0 24 24"><path d="M12 2l7 19-7-4.500L5 21z"/></svg><span id="nearT"></span></div><div id="pop"></div><div id="kc"><div id="kcN"></div><div id="kcS"></div></div><div id="gd"><small id="gdN"></small><b id="gdA"></b><span id="gdB"></span><button id="gdX" type="button">Skip guide</button></div><div id="tip" role="status"></div><div id="fps" hidden></div><div id="prog" hidden><small id="progL">Healing</small><i><span id="progB"></span></i></div><div id="msg"><b id="msgA"></b><span id="msgB"></span></div>
+  <div id="dirs"></div><div id="marks"></div><div id="feed"></div><div id="aur">Aura <span id="auC">0</span><small>banked <span id="auT">0</span></small><em id="lvl"></em></div><div id="halo"></div><div id="board"></div><div id="crown" hidden><i></i><span></span></div><div id="near" hidden><svg id="nearA" viewBox="0 0 24 24"><path d="M12 2l7 19-7-4.500L5 21z"/></svg><span id="nearT"></span></div><div id="pop"></div><div id="netPing" hidden></div><div id="kc"><div id="kcN"></div><div id="kcS"></div></div><div id="gd"><small id="gdN"></small><b id="gdA"></b><span id="gdB"></span><button id="gdX" type="button">Skip guide</button></div><div id="tip" role="status"></div><div id="fps" hidden></div><div id="prog" hidden><small id="progL">Healing</small><i><span id="progB"></span></i></div><div id="msg"><b id="msgA"></b><span id="msgB"></span></div>
 </div>
 <canvas id="map"></canvas>
 <div id="benchT"></div>
@@ -138,7 +138,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
 .pfT{display:flex!important;gap:10px;align-items:center;margin-top:16px;font-size:15px}.pfH{font-size:13px;color:var(--dim);margin-top:4px}
 @media(orientation:portrait){#profile{background:linear-gradient(0deg,#07090bf2 0%,#07090bd0 45%,#07090b00 70%);justify-content:flex-end}}
 @media(max-height:480px){#profile h2{font-size:42px}#pfStats b{font-size:26px}.pfL{margin-top:10px}.pfT{margin-top:8px}}
-</style>
+#lbPing{font-size:14px;color:var(--dim);margin-top:4px}#netPing{position:fixed;right:calc(14px + var(--sr));bottom:calc(6px + var(--sb));font-size:12px;z-index:5;pointer-events:none}#netPing.g{color:#9fe08a}#netPing.y{color:#f2c94c}#netPing.r{color:#ff8a6c}</style>
 <section class="panel" id="menu" hidden>
   <h1>Ghat Zero</h1>
   <p><span id="tag">The stronger your aura, the more they hunt you.</span></p>
@@ -153,7 +153,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
 <section class="panel" id="lobby" hidden><h2>Friends</h2>
   <div id="lbForm"><div id="lbIn"><label>Your name<input id="lbName" type="text" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Name on your player"></label>
     <div class="row"><button class="btn" id="lbNew">Make a room</button><span>or</span><input id="lbCodeIn" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code"><button class="btn alt" id="lbJoin">Join</button></div></div>
-  <div id="lbRoom" hidden><div id="lbTop"><div><small>Room code</small><b id="lbCode"></b></div><button class="btn alt" id="lbShare">Send the link</button></div><div id="lbList"></div><p id="lbHint"></p></div></div>
+  <div id="lbRoom" hidden><div id="lbTop"><div><small>Room code</small><b id="lbCode"></b></div><button class="btn alt" id="lbShare">Send the link</button></div><div id="lbList"></div><p id="lbHint"></p><p id="lbPing"></p></div></div>
   <div id="lbWait" hidden><p>Connecting</p><button class="btn alt" id="lbStop">Cancel</button></div>
   <p id="lbErr" role="alert"></p><div class="row"><button class="btn" id="lbGo" hidden>Start</button><button class="btn alt" id="lbX">Back</button></div></section>
 <section class="panel" id="profile" hidden><small class="kick">Profile</small><h2 id="pfName">Operator</h2><div class="st" id="pfStats"></div>
@@ -193,6 +193,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
 <script src="crowd.js"></script>
 <script src="guide.js"></script>
 <script src="net.js"></script>
+<script src="netsrv.js"></script>
 <script type="module">import*as AI from"./enemy-ai.js";window.AI=AI;dispatchEvent(new Event("ai"))</script>
 <script src="game.js"></script>
 <script>if("serviceWorker"in navigator&&!window.Capacitor&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>

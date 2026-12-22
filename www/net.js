@@ -15,7 +15,7 @@ const isNet=()=>G.mode==='friends';
 const VOW='BCDFGHJKLMNPQRSTVWXZ23456789',rid=n=>{const a=crypto.getRandomValues(new Uint8Array(n));return[...a].map(v=>VOW[v%VOW.length]).join('')};
 const doorId=c=>'ghatzero1-'+c,nowMs=()=>performance.now();
 const cleanName=s=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim().slice(0,14);
-const cleanCode=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+const codeLen=()=>NET.srvOn?6:4,cleanCode=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,codeLen());
 const num=(v,a,b)=>Number.isFinite(+v)?clamp(+v,a,b):a;
 let nameC=cleanName(store.get('name',''));const myName=()=>nameC||'Player';
 const ready=()=>[...net.peers.values()].filter(p=>p.open);
@@ -40,7 +40,7 @@ function netOpen(code,next){net.on=true;net.code=code;net.err='';net.id='gz'+rid
 function netFail(t){netReset();net.err=t;if(G.state==='menu')lobby()}
 function netReset(){clearTimeout(net.to);for(const p of net.peers.values())netShut(p);net.peers.clear();net.sock?.close();net.door?.close();Object.assign(net,{on:false,sock:null,door:null,started:false,busy:false,round:null,code:'',rank:0,next:2,knocks:[],over:false})}
 function netCreate(){netReset();netFs();netOpen(rid(4),()=>{net.rank=1;net.next=2;openDoor(true)})}
-function netJoin(code){netReset();netFs();code=cleanCode(code);if(code.length!==4){net.err='The room code has 4 letters or numbers.';return lobby()}netOpen(code,()=>net.sock.send('OFFER',doorId(code),{knock:1}))}
+function netJoin(code){netReset();netFs();code=cleanCode(code);if(code.length!==4){net.err='The room code has 4 letters or numbers.';return lobby()}/*p2p*/netOpen(code,()=>net.sock.send('OFFER',doorId(code),{knock:1}))}
 // the leader keeps the room's door open so new friends can walk in with the code
 function openDoor(first){if(net.door||!net.on)return;const D=net.door=matchmaker(doorId(net.code),{open(){if(first){net.busy=false;first=false;clearTimeout(net.to);lobby()}},
     taken(){if(net.door===D)net.door=null;if(first){net.code=rid(4);openDoor(true)}else setTimeout(()=>net.on&&isLeader()&&openDoor(),8000)},
@@ -67,11 +67,11 @@ function link(id,call){const pc=new RTCPeerConnection({iceServers:NET.ice}),p={i
   pc.onicecandidate=e=>{if(e.candidate)net.sock?.send('CANDIDATE',id,{ice:e.candidate.toJSON()})};
   pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed')netDrop(p)};
   if(call)pc.setLocalDescription().then(()=>net.sock.send('OFFER',id,{sdp:pc.localDescription})).catch(()=>netDrop(p));return p}
-function netShut(p){p.dead=true;for(const c of[p.fast,p.sure])if(c)c.onmessage=c.onclose=c.onopen=null;p.pc.onconnectionstatechange=p.pc.onicecandidate=null;setTimeout(()=>{try{p.pc.close()}catch{}},80)}
+function netShut(p){p.dead=true;for(const c of[p.fast,p.sure])if(c)c.onmessage=c.onclose=c.onopen=null;if(!p.pc)return;p.pc.onconnectionstatechange=p.pc.onicecandidate=null;setTimeout(()=>{try{p.pc.close()}catch{}},80)}
 function netDrop(p,bye){if(p.dead)return;const was=p.open;netShut(p);if(net.peers.get(p.id)===p)net.peers.delete(p.id);if(p.body){bots=bots.filter(b=>b!==p.body);p.body=null;$('dirs').innerHTML=''}if(!was)return lobby();if(isNet()&&G.state==='play')line(p.name+(bye?' left':' lost connection'));
   // everyone vanished at once without a goodbye: it was my own connection, so walk back in
-  if(!bye&&net.on&&!ready().length&&net.rank>1&&!net.back){net.back=true;const c=net.code,go=G.state;setTimeout(()=>{net.back=false;if(!net.on||ready().length||net.code!==c)return;const r=net.round;if(go==='play')line('Reconnecting');netJoin(c);net.round=r},1200)}
-  else if(net.on&&isLeader())openDoor();lobby()}
+  if(!bye&&!NET.srvOn&&net.on&&!ready().length&&net.rank>1&&!net.back){net.back=true;const c=net.code,go=G.state;setTimeout(()=>{net.back=false;if(!net.on||ready().length||net.code!==c)return;const r=net.round;if(go==='play')line('Reconnecting');netJoin(c);net.round=r},1200)}
+  else if(net.on&&isLeader()&&!NET.srvOn)openDoor();lobby()}
 const netSend=(p,m)=>{if(p.sure.readyState==='open')p.sure.send(JSON.stringify(m))},netAll=m=>{const s=JSON.stringify(m);for(const p of net.peers.values())if(p.sure.readyState==='open')p.sure.send(s)};
 const leftS=()=>net.round?Math.max(0,(net.round.end-Date.now())/1000):0;
 const hello=()=>({k:'hi',n:myName(),r:net.rank,kl:net.kills,d:net.deaths,round:net.round&&leftS()>8?{a:net.round.a,left:leftS()}:null});
@@ -101,7 +101,7 @@ function netFast(p,ab){const D=new DataView(ab);if(ab.byteLength<9)return;const 
   const o=now-t;p.snap=now;if(now-p.mt>2500){p.mt=now;p.m1=p.m0;p.m0=o}p.m0=Math.min(p.m0,o);p.off=Math.min(p.m0,p.m1);p.jit+=(Math.min(300,o-p.off)-p.jit)*(o-p.off>p.jit?.25:.02);
   const s={t,x:D.getInt16(9)/100,y:D.getInt16(11)/100,z:D.getInt16(13)/100,yaw:D.getInt16(15)/10000,pit:D.getInt16(17)/10000,vx:D.getInt8(19)/12,vz:D.getInt8(20)/12,f:D.getUint8(21),hp:D.getUint8(22),n:D.getUint8(23),ep:D.getUint8(26)};
   s.x=clamp(s.x,-LIM.x,LIM.x);s.z=clamp(s.z,LIM.z0,LIM.z1);const B=p.buf;let i=B.length;if(i&&t-B[i-1].t>0&&t-B[i-1].t<400)p.iv+=(t-B[i-1].t-p.iv)*.08;while(i>0&&B[i-1].t>t)i--;if(i>0&&B[i-1].t===t)return;const newest=i===B.length;B.splice(i,0,s);if(B.length>40)B.shift();if(newest){p.kills=D.getUint8(24);p.deaths=D.getUint8(25)}}
-setInterval(()=>{if(!net.on)return;const b=new ArrayBuffer(9),D=new DataView(b);D.setUint8(0,1);D.setFloat64(1,nowMs());const t=nowMs();for(const p of[...net.peers.values()]){if(p.open&&p.fast.readyState==='open')p.fast.send(b);if(p.open?t-p.seen>25000:t-p.t0>30000)netDrop(p)}if(net.started&&!net.busy&&isLeader())openDoor();if(!$('lobby').hidden)lobby()},1000);
+setInterval(()=>{if(!net.on)return;const b=new ArrayBuffer(9),D=new DataView(b);D.setUint8(0,1);D.setFloat64(1,nowMs());const t=nowMs();for(const p of[...net.peers.values()]){if(p.open&&p.fast.readyState==='open')p.fast.send(b);if(p.open?t-p.seen>25000:t-p.t0>30000)netDrop(p)}if(net.started&&!net.busy&&isLeader()&&!NET.srvOn)openDoor();if(!$('lobby').hidden)lobby()},1000);
 
 // ---- a friend's body: a bot without a brain, driven by packets
 const NOBRAIN={hear(){},died(){},hurt(){},dealt(){},update(){return{}}};
@@ -156,12 +156,12 @@ function netRoom(){clearMatch();zone.on=false;pl.down=0;net.menu=false;G.mode='e
 function lobby(){const L=$('lobby');if(!L||L.hidden)return;$('lbIn').hidden=net.on&&!net.busy;$('lbRoom').hidden=!net.on||net.busy;$('lbWait').hidden=!net.busy;$('lbForm').hidden=!!net.busy;$('lbErr').textContent=net.err||'';if(!net.on||net.busy)return;
   $('lbCode').textContent=net.code;const U=$('lbList');U.innerHTML='';const lead=leader();for(const r of[{n:myName(),me:1,rank:net.rank},...ready().map(p=>({n:p.name,p:p.ping,rank:p.rank}))].sort((a,b)=>a.rank-b.rank)){const e=document.createElement('p'),b=document.createElement('b'),s=document.createElement('span');b.textContent=r.n;s.textContent=[r.me?'you':r.p?Math.round(r.p)+' ms':'connected',r.rank===lead.rank?'starts the game':''].filter(Boolean).join(', ');e.append(b,s);U.append(e)}
   const n=ready().length,go=$('lbGo');go.hidden=!isLeader();go.disabled=!n;$('lbHint').textContent=!n?'Send the link or the code to your friends. They show up here.':isLeader()?`${n+1} of ${NET.max} players. Start when everyone is in.`:`Waiting for ${lead.name} to start.`}
-const roomLink=()=>SHARE_URL+'?room='+net.code;
+const roomLink=()=>SHARE_URL+'?room='+net.code+(NET.srvOn?'&server=1':'');
 {const nm=$('lbName'),cd=$('lbCodeIn');nm.value=cleanName(store.get('name',''));const saveName=()=>{const n=cleanName(nm.value);nm.value=n;if(!n){net.err='Type your name first.';lobby();nm.focus();return false}store.set('name',nameC=n);net.err='';return true};
-  $('netB').addEventListener('click',()=>{audioInit();show('lobby');lobby()});$('lbNew').addEventListener('click',()=>saveName()&&netCreate());$('lbJoin').addEventListener('click',()=>saveName()&&netJoin(cd.value));cd.addEventListener('input',()=>{const v=cleanCode(cd.value);if(cd.value!==v)cd.value=v});for(const e of[nm,cd])e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.target.blur();if(cleanCode(cd.value).length===4)$('lbJoin').click()}});
+  $('netB').addEventListener('click',()=>{audioInit();show('lobby');lobby()});$('lbNew').addEventListener('click',()=>saveName()&&netCreate());$('lbJoin').addEventListener('click',()=>saveName()&&netJoin(cd.value));cd.addEventListener('input',()=>{const v=cleanCode(cd.value);if(cd.value!==v)cd.value=v});for(const e of[nm,cd])e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.target.blur();if(cleanCode(cd.value).length===codeLen())$('lbJoin').click()}});
   $('lbGo').addEventListener('click',()=>{if(!ready().length||!isLeader())return;const a=Math.floor(rnd(HUNT.arenas.length));netAll({k:'start',a,left:NET.time});startNet(a,NET.time)});
   $('lbX').addEventListener('click',()=>{netLeave();show('menu')});$('lbStop').addEventListener('click',()=>{netReset();lobby()});
   $('lbShare').addEventListener('click',async()=>{const t=`Play Ghat Zero with me. Room code ${net.code}:`,b=$('lbShare'),say=x=>{b.textContent=x;setTimeout(()=>b.textContent='Send the link',2500)};try{if(navigator.share){await navigator.share({title:'Ghat Zero',text:t,url:roomLink()});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(t+' '+roomLink());say('Copied')}catch{$('lbHint').textContent=roomLink()}})}
 // opened from a friend's link: go straight to the lobby with the code filled in
-function netBoot(){const c=cleanCode(new URLSearchParams(location.search).get('room'));if(c.length!==4)return false;$('lbCodeIn').value=c;try{history.replaceState(null,'',location.pathname)}catch{}show('lobby');lobby();return true}
+function netBoot(){const c=cleanCode(new URLSearchParams(location.search).get('room'));if(c.length!==codeLen())return false;$('lbCodeIn').value=c;try{history.replaceState(null,'',location.pathname)}catch{}show('lobby');lobby();return true}
 addEventListener('pagehide',()=>{if(net.on)netAll({k:'bye'})});

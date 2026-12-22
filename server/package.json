@@ -1,0 +1,6 @@
+{
+  "name": "ghat-zero-server",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "test": "node --experimental-sqlite test/local.mjs" }
+}

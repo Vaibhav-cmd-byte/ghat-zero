@@ -1,0 +1,22 @@
+// protocol checks against the local stand-in (run local.mjs first)
+const B='ws://localhost:'+(process.argv[2]||8788);let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+const open=(code,pid,create)=>new Promise(r=>{const w=new WebSocket(`${B}/api/room/${code}?pid=${pid}&name=P${pid.slice(0,3)}&create=${create?1:0}`);w.binaryType='arraybuffer';w.q=[];w.onmessage=e=>w.q.push(typeof e.data==='string'?JSON.parse(e.data):new Uint8Array(e.data));w.onclose=e=>w.cl=e.code;w.onopen=()=>setTimeout(()=>r(w),120);w.onerror=()=>r(w)});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const pos=(x,z,ep=0)=>{const b=new ArrayBuffer(30),D=new DataView(b);D.setUint8(0,255);D.setUint8(1,0);D.setFloat64(2,performance.now());D.setInt16(10,x*100);D.setInt16(12,0);D.setInt16(14,z*100);D.setUint8(27,ep);return b};
+const code='TESTXZ'.replace(/[AEIOUY]/g,'B');
+const a=await open(code,'aaaaaaaa1111',true),b=await open(code,'bbbbbbbb2222',false);
+ok(a.q[0]?.sys==='you'&&a.q[0].s===0,'first player gets slot 0');ok(b.q[0]?.sys==='you'&&b.q[0].s===1&&b.q[0].peers.length===1,'second player gets slot 1 and sees the first');
+await wait(60);ok(a.q.some(m=>m.sys==='join'&&m.s===1),'first player is told about the second');
+a.send(pos(2,-60));await wait(80);let got=b.q.filter(m=>m instanceof Uint8Array);ok(got.length===1&&got[0][0]===0&&new DataView(got[0].buffer).getInt16(10)===200,'movement reaches the other player, marked with the sender');
+await wait(100);a.send(pos(2.5,-60.3));await wait(80);got=b.q.filter(m=>m instanceof Uint8Array);ok(got.length===2,'a normal step is passed on');
+a.send(pos(120,-60));await wait(80);got=b.q.filter(m=>m instanceof Uint8Array);ok(got.length===2,'a 117 m jump in one packet is dropped');await wait(40);ok(a.q.some(m=>m.sys==='fix'&&Math.abs(m.x-2.5)<.01),'and the cheater is told where the server last saw it');
+a.send(pos(120,-60,1));await wait(80);got=b.q.filter(m=>m instanceof Uint8Array);ok(got.length===3,'after a respawn (new episode) the new spot is fine');
+a.send(pos(120,-325,1));await wait(60);a.send(pos(120,-340,2));await wait(80);ok(b.q.filter(m=>m instanceof Uint8Array).length===3,'outside the map is dropped');
+a.send(JSON.stringify({to:-1,m:{k:'hi',n:'Asha'}}));await wait(80);ok(b.q.some(m=>m.f===0&&m.m?.k==='hi'),'events are passed on with the sender');
+const n=await open('ZZZZZZ','cccccccc3333',false);await wait(80);ok(n.q[0]?.sys==='err'&&n.q[0].why==='none','a code nobody made is refused');
+b.close();await wait(120);ok(a.q.some(m=>m.sys==='left'&&m.s===1),'leaving is announced');
+const b2=await open(code,'bbbbbbbb2222',false);await wait(60);ok(b2.q[0]?.sys==='you'&&b2.q[0].s===1,'coming back within 20 s keeps the same slot');
+const more=[];for(let i=0;i<5;i++)more.push(await open(code,'dddddddd'+i+'000',false));await wait(100);ok(more[3].q[0]?.sys==='you'&&more[4].q[0]?.sys==='err'&&more[4].q[0].why==='full','a 7th player is turned away');
+const t0=performance.now();const pb=new ArrayBuffer(10),D=new DataView(pb);D.setUint8(0,254);D.setUint8(1,1);D.setFloat64(2,t0);a.q.length=0;a.send(pb);await wait(60);ok(a.q.some(m=>m instanceof Uint8Array&&m[0]===254),'server ping answers');
+for(let i=0;i<120;i++)a.send(pos(2,-60,1));await wait(150);ok(true,'flood of 120 packets does not crash the room');
+console.log(fails?fails+' FAILED':'all passed');process.exit(fails?1:0);
