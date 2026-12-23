@@ -26,7 +26,7 @@ function srvText(t){let m;try{m=JSON.parse(t)}catch{return}if(!m||typeof m!=='ob
   if(m.sys==='you'){if(!net.on)return srvClose();/* cancelled while connecting */srv.slot=m.s;net.id='s'+m.s;srv.tries=0;net.rank=m.s+1;net.busy=false;net.started=true;clearTimeout(net.to);net.sock={close:srvClose,send(){}};for(const o of m.peers||[])srvPeer(o.s,o.n);if(srv.back){netAll(hello());if(G.state==='play')line('Back in')}srv.back=true;srvPingNow();lobby();return}
   if(m.sys==='fix'){if(isNet()&&G.state==='play'&&pl.down<=0){const x=num(m.x,-200,200),z=num(m.z,-330,30),y=num(m.y,-20,160);pl.x=x;pl.z=z;pl.y=Math.max(y,floorAt(x,z,y+.5,.6));pl.vx=pl.vz=pl.vy=0;srv.fixes=(srv.fixes||0)+1}return}
   if(m.sys==='join'){const p=srvPeer(m.s,m.n);netSend(p,hello());return}
-  if(m.sys==='left'){const p=net.peers.get('s'+m.s);if(p)netDrop(p,false);return}
+  if(m.sys==='left'){const p=net.peers.get('s'+m.s);if(p)netDrop(p,!!m.b);/* b: they pressed quit */return}
   if(Number.isInteger(m.f)&&m.m&&typeof m.m==='object'){const p=net.peers.get('s'+m.f)||srvPeer(m.f,'Player');p.seen=nowMs();netSure(p,m.m)}}
 function srvBin(ab){const b=new Uint8Array(ab);if(b.length<2)return;const f=b[0];
   if(f===254){const t=new DataView(ab).getFloat64(2),r=clamp(nowMs()-t,0,5000);srv.ping=srv.pingN++?srv.ping*.75+r*.25:r;return}

@@ -82,6 +82,8 @@ npm start
 | `www/help.js` | Enemy markers, aim help, tips, Aura, auto quality, speed test |
 | `tests/stress.js` | In-page stress tests: loot, zone, player types, edge cases |
 | `www/net.js` | Friends mode: rooms, phone-to-phone links, lag handling, hits |
+| `www/netbots.js` | Bots in Friends rooms: one phone thinks for them, the others follow |
+| `www/match.js` | 1v1, 4v4 teams, the 12 places, the match picker, playing alone against bots |
 | `www/bots.js` | Bot bodies, zone, loot, match flow, minimap |
 | `www/game.js` | Player, rifle, zombies, input, sound, HUD |
 | `www/world.js` | Map layout, collision, pathfinding, character models |
@@ -120,3 +122,13 @@ About every third building on the main bazaar street is a 3-storey house (`Ghar_
 ## Bots in Friends rooms
 
 `www/netbots.js`: whoever creates the room picks how many enemy bots (none to 7) and how hard. One phone, the longest-standing player's, runs them and sends their positions 10 times a second; the others draw them like friends. If that phone leaves or goes quiet for 3 s, the next player's phone takes the same bots over. The match server only relays, so nothing changes there.
+
+## 1v1, 4v4 and the places
+
+`www/match.js`. The room's creator picks the match (Free for all, 1v1, 4v4) and the place; "Random" picks one that suits the match. The same matches run alone against bots from the main menu, with no internet.
+
+- **1v1**: rounds, first to 5. Both start at opposite ends and swap ends every round. After 32 s the circle closes, so nobody can hide. With three or more friends in the room the winner stays on and the loser goes to the back of the line.
+- **4v4**: first to 30. Friends on the same side play together against bots. Bots fill every empty place and give it up when a friend walks in. No friendly fire. Your side is always blue, theirs always red.
+- **Score**: every phone counts, the longest-standing player's count is the official one (sent twice a second). If that player leaves, the next one carries on with the same score.
+- **Places** (`PLACES`): the first four keep their order, because older versions know them by number. Extra cover for the small places is in `buildArenas()`; it must not use the world's random numbers, or phones would build different cities.
+- **Older versions** in the room: only Free for all in the first four places is offered, and the lobby says who needs the update.

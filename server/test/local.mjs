@@ -42,12 +42,12 @@ srv.on('upgrade', async (req, sock) => {
   S.onclose = (c = 1000) => { if (!sock.destroyed) { sock.write(Buffer.from([0x88, 2, c >> 8, c & 255])); sock.end() } };
   if (S.closed) { S.onclose(4000); return }
   let buf = Buffer.alloc(0);
-  const gone = () => { if (S.closed) return; S.closed = true; room.webSocketClose(S) };
+  const gone = code => { if (S.closed) return; S.closed = true; room.webSocketClose(S, Number.isInteger(code) ? code : 1006) };
   sock.on('close', gone); sock.on('error', gone);
   sock.on('data', d => { buf = Buffer.concat([buf, d]);
     while (buf.length >= 2) { const op = buf[0] & 15, m = buf[1] & 128; let n = buf[1] & 127, o = 2; if (n === 126) { n = buf.readUInt16BE(2); o = 4 } else if (n === 127) { n = Number(buf.readBigUInt64BE(2)); o = 10 }
       if (buf.length < o + (m ? 4 : 0) + n) break; const mk = m ? buf.slice(o, o + 4) : null; o += m ? 4 : 0; const p = Buffer.from(buf.slice(o, o + n)); if (mk) for (let i = 0; i < n; i++) p[i] ^= mk[i & 3]; buf = buf.slice(o + n);
-      if (op === 8) { gone(); sock.end(); return } if (op === 9) { sock.write(Buffer.concat([Buffer.from([0x8a, p.length]), p])); continue }
+      if (op === 8) { gone(p.length > 1 ? p.readUInt16BE(0) : 1005); sock.end(); return } if (op === 9) { sock.write(Buffer.concat([Buffer.from([0x8a, p.length]), p])); continue }
       if (op === 1) room.webSocketMessage(S, p.toString()); else if (op === 2) room.webSocketMessage(S, p.buffer.slice(p.byteOffset, p.byteOffset + p.length)) } });
 });
 // the welcome is sent inside fetch, before the HTTP upgrade finishes: hold it until the socket is attached

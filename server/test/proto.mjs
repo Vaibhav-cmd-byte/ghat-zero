@@ -14,9 +14,11 @@ a.send(pos(120,-60,1));await wait(80);got=b.q.filter(m=>m instanceof Uint8Array)
 a.send(pos(120,-325,1));await wait(60);a.send(pos(120,-340,2));await wait(80);ok(b.q.filter(m=>m instanceof Uint8Array).length===3,'outside the map is dropped');
 a.send(JSON.stringify({to:-1,m:{k:'hi',n:'Asha'}}));await wait(80);ok(b.q.some(m=>m.f===0&&m.m?.k==='hi'),'events are passed on with the sender');
 const n=await open('ZZZZZZ','cccccccc3333',false);await wait(80);ok(n.q[0]?.sys==='err'&&n.q[0].why==='none','a code nobody made is refused');
-b.close();await wait(120);ok(a.q.some(m=>m.sys==='left'&&m.s===1),'leaving is announced');
+b.close(3000);await wait(120);ok(a.q.some(m=>m.sys==='left'&&m.s===1&&!m.b),'a lost line is announced');
 const b2=await open(code,'bbbbbbbb2222',false);await wait(60);ok(b2.q[0]?.sys==='you'&&b2.q[0].s===1,'coming back within 20 s keeps the same slot');
-const more=[];for(let i=0;i<5;i++)more.push(await open(code,'dddddddd'+i+'000',false));await wait(100);ok(more[3].q[0]?.sys==='you'&&more[4].q[0]?.sys==='err'&&more[4].q[0].why==='full','a 7th player is turned away');
+const more=[];for(let i=0;i<7;i++)more.push(await open(code,'dddddddd'+i+'000',false));await wait(100);ok(more[5].q[0]?.sys==='you'&&more[5].q[0].s===7&&more[6].q[0]?.sys==='err'&&more[6].q[0].why==='full','eight fit (4v4), a 9th player is turned away');
+a.q.length=0;more[5].send(JSON.stringify({to:0,m:{k:'sc',s:[1,2],i:9}}));await wait(80);ok(a.q.some(m=>m.f===7&&m.m?.k==='sc'),'the 8th player can talk to the first');
+more[2].close(1000);await wait(120);ok(a.q.some(m=>m.sys==='left'&&m.b===1),'pressing quit is announced as goodbye');const z=await open(code,'eeeeeeee7777',false);await wait(60);ok(z.q[0]?.sys==='you','and that place is free at once');
 const t0=performance.now();const pb=new ArrayBuffer(10),D=new DataView(pb);D.setUint8(0,254);D.setUint8(1,1);D.setFloat64(2,t0);a.q.length=0;a.send(pb);await wait(60);ok(a.q.some(m=>m instanceof Uint8Array&&m[0]===254),'server ping answers');
 for(let i=0;i<120;i++)a.send(pos(2,-60,1));await wait(150);ok(true,'flood of 120 packets does not crash the room');
 console.log(fails?fails+' FAILED':'all passed');process.exit(fails?1:0);

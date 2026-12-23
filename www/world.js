@@ -100,7 +100,7 @@ function buildWorld(){const R=rng(20261221),r=(a,b)=>a+R()*(b-a),pk=a=>a[Math.fl
   for(const[n,a,z,y]of[['Veg_Cart',-52,-79.2,.1],['Matka_Stack',-47,-79.4,0],['Chai_Stall',-6,-79.4,PI],['Veg_Cart',6,-80.2,-.1],['Matka_Stack',53,-79.5,0],['Veg_Cart',58,-79.2,.2],['Chai_Stall',76,-79.6,PI],['Veg_Cart',-73,-80,.1],['Matka_Stack',-2,-55.6,0],['Veg_Cart',-44,-55.4,-.2],['Matka_Stack',46,-56.4,0],['Veg_Cart',24,-46.2,2.9]])BP(n,a,z,y,{lod:22});
   // ---- 2. highway between old town and the south
   for(let x=-150;x<=150;x+=50)gr('Road_A',x,-135,.0);for(let x=-168;x<=168;x+=7)gr('Dash',x,-135,.012,{lod:20});
-  for(const[n,a,z,y]of[['Truck',-20,-133.4,.1],['Auto',14,-136.8,3.2],['Truck',52,-136.6,3.3],['Auto',-70,-133.2,.2],['Cont_Blue',-2,-139.4,.35],['Cont_Red',104,-131.6,-.2],['Truck',-112,-136.5,3.1],['Sack_Pile_02',32,-131.8,.4],['Sack_Pile_03',-44,-138.6,1.2]])put(n,a,z,y,{lod:24});
+  for(const[n,a,z,y]of[['Truck',-20,-133.4,.1],['Auto',14,-136.8,3.2],['Truck',52,-136.6,3.3],['Auto',-70,-133.2,.2],['Cont_Blue',11,-138.8,.35],['Cont_Red',104,-131.6,-.2],['Truck',-112,-136.5,3.1],['Sack_Pile_02',32,-131.8,.4],['Sack_Pile_03',-44,-138.6,1.2]])put(n,a,z,y,{lod:24});
   // ---- 3. the basti (south-west): shanty rows back to back with narrow lanes
   const sh=['Shanty_1F_01','Shanty_2F_01','Shanty_1F_04','Trial_House_05','Shanty_1F_02','Shanty_2F_03','Shanty_1F_08','Trial_House_01','Shack_Corrugated_01','Shanty_2F_05','Shanty_1F_06','Trial_House_08','Tenement_3F_02','Tenement_4F_03'];
   for(let i=0;i<5;i++){const z=-153-i*20.5,gp=[-126,-104,-84,-64].map(a=>a+(i%2?6:0));street(sh.filter((_,k)=>k<12||i%2),z,0,-146,-44,gp,1.7,14,.15);street(sh.filter((_,k)=>k<12),z-13.6,PI,-146,-44,gp,1.7,14,.15);for(let a=-138;a<-48;a+=r(16,26))place(pk(['Trial_Laundry_Cross_01','Trial_Laundry_Cross_03']),a,0,z+3.4,0,{cast:true,lod:12})}
@@ -136,6 +136,7 @@ function buildWorld(){const R=rng(20261221),r=(a,b)=>a+R()*(b-a),pk=a=>a[Math.fl
   place('Temple_Medium',-52,.4,203,PI,{cast:false,s:1.2});place('Temple_Riverside',38,-6,186,PI,{cast:false,s:1.25});
   for(const[n,a,z]of[['Tower_Highrise_05',60,-390],['Tower_Highrise_04',110,-370],['Tower_Highrise_05',-120,-400],['Tower_Highrise_04',10,-410],['Tower_Highrise_04',-60,-380],['Tower_Highrise_05',170,-380]])place(n,a,0,z,0,{cast:false});
   buildKashi(R);
+  buildArenas();
   W.fires=[[7.4,.98,-47.4],[12.7,.98,-67.5],[-18.4,.98,-55.2],[-101,.98,-149.6],[-72,.98,-211.6],[91.5,.98,-164],[76.8,.98,-226]];
   near.clear();indexBoxes();buildGrid();
   // tall grass really hides you, and the bots know it
@@ -174,7 +175,7 @@ function rayWorld(o,d,max){let t=max,n=null,mat='stone',hb=null;const st=++stamp
 function clearLine(ax,ay,az,bx,by,bz){const L=Math.hypot(bx-ax,by-ay,bz-az)||1,o=[ax,ay,az],d=[(bx-ax)/L,(by-ay)/L,(bz-az)/L];let ok=true;const st=++stampN;walkCells(o,d,L-.1,l=>{for(const b of l){if(b.st===st||b.off||b.gas)continue;b.st=st;if(hitBox(b,o,d,L-.1)){ok=false;return true}}});if(ok&&(az>-40||bz>-40))for(let q=1.5;q<L-1;q+=1.5)if(ay+d[1]*q<ground(ax+d[0]*q,az+d[2]*q))return false;return ok}
 
 // ---- navigation: one distance field from the player, everyone walks downhill ----
-function buildGrid(){const w=W.GX*2,h=W.GZ,B=W.block=new Uint8Array(w*h),H=W.gh=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=i-W.GX+.5,z=-j-.5,g=H[i+j*w]=ground(x,z);if(Math.abs(x)>LIM.x-1||z<LIM.z0+1||z>-6.5)B[i+j*w]=1;for(const b of nearBoxes(x,z)){if(b.gas||b.y1<g+.5||b.y0>g+1.6)continue;const[lx,lz]=local(b,x,z);/* thin walls must still cover a whole cell, or routes leak through them */if(Math.abs(lx)<b.hx+Math.max(.3,.53-b.hx)&&Math.abs(lz)<b.hz+Math.max(.3,.53-b.hz)){B[i+j*w]=1;break}}}W.dist=new Float32Array(w*h);W.q=new Int32Array(w*h*2);
+function buildGrid(){const w=W.GX*2,h=W.GZ,B=W.block=new Uint8Array(w*h),H=W.gh=new Float32Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=i-W.GX+.5,z=-j-.5,g=H[i+j*w]=ground(x,z);if(Math.abs(x)>LIM.x-1||z<LIM.z0+1||z>-6.5)B[i+j*w]=1;for(const b of nearBoxes(x,z)){/* gas cylinders count too: walk around them, not into them */if(b.y1<g+.5||b.y0>g+1.6)continue;const[lx,lz]=local(b,x,z);/* thin walls must still cover a whole cell, or routes leak through them */if(Math.abs(lx)<b.hx+Math.max(.3,.53-b.hx)&&Math.abs(lz)<b.hz+Math.max(.3,.53-b.hz)){B[i+j*w]=1;break}}}W.dist=new Float32Array(w*h);W.q=new Int32Array(w*h*2);
   // anything not reachable from the road is dead ground
   W.dead=new Uint8Array(w*h);flow(4,-70,1e9);for(let i=0;i<w*h;i++)if(!B[i]&&W.dist[i]>1e5)W.dead[i]=1;
   W.gs=new Float32Array(w*h);W.par=new Int32Array(w*h);W.stamp=new Int32Array(w*h);W.sn=0}

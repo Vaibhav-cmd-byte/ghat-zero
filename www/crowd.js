@@ -14,7 +14,7 @@ function brkReset(){for(const it of W.brk||[]){it.hide=false;it.hp=it.hp0;for(co
 
 // ---- the crowd -------------------------------------------------------
 const CROWD_N=22;let crowd=[],crowdQ=[],calmT=99,panicSent=-9,exits=null,spots=null;
-const crowdOn=()=>G.state==='play'&&!G.bench&&G.mode!=='waves'&&!(typeof hunt!=='undefined'&&hunt.gd);
+const crowdOn=()=>G.state==='play'&&!G.bench&&G.mode!=='waves'&&!isDuel()&&!(typeof hunt!=='undefined'&&hunt.gd);
 const CIV_LOOKS=['kurta','vest','coat'];
 function crowdReset(){crowd=[];crowdQ=[];calmT=99}
 function openNear(x,z){const c=cell(x,z);return c>=0&&!W.block[c]&&!W.dead[c]}

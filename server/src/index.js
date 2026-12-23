@@ -4,7 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 export { Room };
 
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';          // no vowels, so codes never spell words
-const MAX = 6, KEEP_MS = 20000, IDLE_MS = 30 * 60 * 1000;
+const MAX = 8, KEEP_MS = 20000, IDLE_MS = 30 * 60 * 1000;
 const okCode = c => typeof c === 'string' && /^[BCDFGHJKLMNPQRSTVWXZ]{6}$/.test(c);
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS' };
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', ...cors } });
@@ -102,14 +102,14 @@ class Room extends DurableObject {
   }
   // tell the phone where the server last saw it, at most twice a second; the phone snaps back there
   fix(ws, a, L) { const t = Date.now(); if (t - (a.fx || 0) < 500) return; a.fx = t; ws.serializeAttachment(a); ws.send(JSON.stringify({ sys: 'fix', x: L.x, y: L.y, z: L.z })) }
-  async webSocketClose(ws) { this.left(ws) }
+  async webSocketClose(ws, code) { this.left(ws, code === 1000) }   // 1000: they pressed quit. Anything else may be a lost line
   async webSocketError(ws) { this.left(ws) }
-  left(ws) {
+  left(ws, bye) {
     const a = ws.deserializeAttachment(); if (!a || a.gone) return;
     a.gone = true; ws.serializeAttachment(a);
-    const kept = JSON.parse(this.meta('kept') || '{}'); kept[a.pid] = { slot: a.slot, t: Date.now() }; this.meta('kept', JSON.stringify(kept));
+    if (!bye) { const kept = JSON.parse(this.meta('kept') || '{}'); kept[a.pid] = { slot: a.slot, t: Date.now() }; this.meta('kept', JSON.stringify(kept)) }
     this.last.delete(a.slot);
-    this.cast(JSON.stringify({ sys: 'left', s: a.slot }));
+    this.cast(JSON.stringify(bye ? { sys: 'left', s: a.slot, b: 1 } : { sys: 'left', s: a.slot }));
   }
   async alarm() {                                           // nobody here for half an hour: forget the room
     if (this.socks().length) return this.ctx.storage.setAlarm(Date.now() + IDLE_MS);

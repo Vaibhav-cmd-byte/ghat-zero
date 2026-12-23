@@ -121,7 +121,7 @@ const ksnd={bell(x,z,f=1){const[p,g]=pan(x,z);const k=.09*g*f;for(const[r,a,d]of
   cheer(x,z){const[p,g]=pan(x,z);nz({type:'bandpass',f0:1100,q:.6,d:1.8,a:.25,g:.3*Math.max(.3,g),pan:p,rev:.6});for(let i=0;i<5;i++)tone({type:'triangle',f0:rnd(500,900),f1:rnd(900,1400),d:.2,g:.04,at:rnd(0,1),pan:p})}};
 
 // ---- Ganga Aarti
-function startAarti(){if(KS.aarti||!E.night)return;KS.aarti={t:0,dur:64,pr:[]};KS.aartiDone=true;ksnd.conch(0,-12);ksnd.big(0,-12);
+function startAarti(){if(KS.aarti||!E.night||isDuel())return;KS.aarti={t:0,dur:64,pr:[]};KS.aartiDone=true;ksnd.conch(0,-12);ksnd.big(0,-12);
   if(A.c){const[p,g]=pan(0,-12);KS.snd.drone=kOsc({fs:[110,110.7,165,220.3],g:.05,a:4,lp:520,pan:p,vib:.3})}
   if(crowdOn())for(const s of KS.stands){const c=mkCiv({x:s.x,y:s.y,z:s.z});Object.assign(c,{st:'priest',pr:1,keep:1,yaw:0,tm:99});c.pal.set([.86,.42,.08],3);c.pal.set([.9,.86,.78],6);c.pal.set(c.pal.slice(0,3),9);crowd.push(c);KS.aarti.pr.push(c)}
   say('Ganga Aarti',isHunt()&&!isNet()?'Bank Aura now for double. The ghat heals you.':'The ghat heals you while the lamps burn.',3.2)}
@@ -185,7 +185,7 @@ function kashiTick(dt){if(G.state!=='play'||G.bench){KS.dyn=[];return}if(typeof 
       KS.beat-=dt;if(KS.beat<0){KS.beat=.26;const p=[1,0,1,1,0,1,0,2][KS.step++%8],lx=Y.base[0]+Y.ux*Y.s,lz=Y.base[1]+Y.uz*Y.s;if(p)ksnd.dhol(lx,lz,p===2);if(KS.step%4===0)ksnd.manjira(lx,lz)}}}
   trainTick(dt);
   // the clock: leaders decide online, everyone offline
-  if(!isNet()||isLeader()){KS.next-=dt;if(KS.next<=0&&!KS.holi&&!KS.yatra&&!KS.train&&!(KS.aarti)){KS.next=rnd(55,80);const e=evtPick();if(e){const[x,z]=e==='holi'?holiSpot():[0,0];if(kashiEvent({e,x:Math.round(x),z:Math.round(z)},true)===false)KS.next=12;KS.last=e}}
+  if(!isDuel()&&(!isNet()||isLeader())){KS.next-=dt;if(KS.next<=0&&!KS.holi&&!KS.yatra&&!KS.train&&!(KS.aarti)){KS.next=rnd(55,80);const e=evtPick();if(e){const[x,z]=e==='holi'?holiSpot():[0,0];if(kashiEvent({e,x:Math.round(x),z:Math.round(z)},true)===false)KS.next=12;KS.last=e}}
     if(E.night&&!KS.aartiDone&&KS.mt>50)KS.next=Math.max(KS.next,(isHunt()?62:75)-KS.mt+70)}}
 
 // ---- lights and glows the renderer picks up every frame
