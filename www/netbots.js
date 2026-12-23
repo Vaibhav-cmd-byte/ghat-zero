@@ -10,8 +10,9 @@ const nbClean=b=>({n:num(b&&b.n,0,7)|0,l:b&&MODE[b.l]&&b.l!=='waves'&&NB.dmg[b.l
 const nbPick=()=>nbClean({...store.get('nbots',{n:5,l:'medium'}),nm:Math.floor(rnd(20))});
 const nbSay=b=>b&&b.n?`${b.n} ${NB.word[b.l]} bot${b.n>1?'s':''}`:'No bots';
 const nbById=id=>net.nb.find(b=>b.id===id),netWho=id=>net.peers.get(id)||nbById(id);
-// lowest rank that has been heard from in the last 3 s (a phone in the background goes quiet)
-function nbOwner(){const t=nowMs();let o={rank:net.rank,me:1};for(const p of net.peers.values())if(p.open&&p.rank<o.rank&&t-p.snap<3000&&(net.mt==='ffa'||p.side))o=p;return o}
+// who thinks for the bots: a strong phone before a weak one, then the longest-standing player who was heard from in the last 3 s
+// (a phone in the background goes quiet). Every phone must come to the same answer, so with an older version in the room only the rank counts
+function nbOwner(){const t=nowMs(),P=[...net.peers.values()].filter(p=>p.open&&(net.mt==='ffa'||p.side)),weak=P.every(p=>p.lt!==undefined),key=(lt,r)=>(weak&&lt?1e7:0)+r;let o={rank:net.rank,me:1},k=key(E.lite,net.rank);for(const p of P)if(t-p.snap<3000&&key(p.lt,p.rank)<k){o=p;k=key(p.lt,p.rank)}return o}
 const nbFresh=q=>Object.assign(q,{buf:[],off:null,os:undefined,dl:0,m0:1e15,m1:1e15,mt:0,iv:100,jit:0,shotN:null});
 const nbSkill=()=>VSB[net.mt]&&VSB[net.mt][net.bots.l]||SKILL[net.bots.l];
 function nbStart(B){net.nb=[];net.bots=B=nbClean(B);MODE.friends.dmg=(VSB[net.mt]&&VSB[net.mt][B.l]||{dmg:NB.dmg[B.l]}).dmg;minds.on=false;hunt.lead=null;for(const p of net.peers.values())p.snap=nowMs();NB.own=!!nbOwner().me;NB.flip=0;NB.from=null;
@@ -26,11 +27,13 @@ function nbGive(b){const q=b.q;nbFresh(q);q.snap=nowMs();q.epS=bots.includes(b)?
 function nbTick(dt){if(!net.nb.length)return;const o=nbOwner(),want=!!o.me;if(want!==NB.own){if((NB.flip+=dt)>.5){NB.flip=0;NB.own=want;NB.from=null;for(const b of net.nb)want?nbTake(b):nbGive(b)}}else NB.flip=0;
   if(!NB.own)return;
   for(const b of net.nb)if(b.out)continue;else if(b.dead>3.4&&net.mt!=='duel')nbRise(b);else if(!b.dead&&b.reserve<30)b.reserve=90;
-  if((NB.sendT-=dt)<=0){NB.sendT=Math.max(0,NB.sendT+.1);if(ready().length)netAll({k:'bs',t:Math.round(nowMs()),s:nbPack()})}}
+  if((NB.sendT-=dt)<=0){NB.sendT=Math.max(0,NB.sendT+.1);if(ready().length)nbSend()}}
+// straight to the friends I have a direct line to, through the server to the rest
+function nbSend(){const t=Math.round(nowMs()),raw=nbPack(),far=[];let ab=null;for(const p of ready()){if(!NET.srvOn||!rtcUp(p)){far.push(p);continue}if(!ab){ab=new Uint8Array(raw.length+9);ab[0]=3;new DataView(ab.buffer).setFloat64(1,t);ab.set(raw,9)}try{p.rtc.dc.send(ab)}catch{far.push(p)}}if(far.length){const m={k:'bs',t,s:btoa(String.fromCharCode(...raw))};for(const p of far)netSend(p,m)}}
 // 18 bytes a bot: 8 bots fit in one 200 byte message. 32 in the flags: this chair is empty, a friend sits there
 function nbPack(){const L=net.nb,D=new DataView(new ArrayBuffer(L.length*18));L.forEach((b,i)=>{const o=i*18;D.setInt16(o,i16(b.x*100));D.setInt16(o+2,i16(b.y*100));D.setInt16(o+4,i16(b.z*100));D.setInt16(o+6,i16(wrapA(b.yaw)*10000));D.setInt8(o+8,clamp(Math.round(b.aimP*80),-127,127));D.setInt8(o+9,clamp(Math.round(b.vel.x*12),-127,127));D.setInt8(o+10,clamp(Math.round(b.vel.z*12),-127,127));
-    D.setUint8(o+11,(b.stance==='crouch'?1:0)|(b.dead?2:0)|(b.job==='reload'?4:0)|(b.job==='heal'?8:0)|(b.rd>.5?16:0)|(b.out?32:0)|(b.stance==='prone'?128:0));D.setUint8(o+12,clamp(Math.ceil(b.hp),0,255));D.setUint8(o+13,b.n&255);D.setUint8(o+14,b.ep);D.setUint8(o+15,b.kills&255);D.setUint8(o+16,b.deaths&255)});return btoa(String.fromCharCode(...new Uint8Array(D.buffer)))}
-function nbState(p,m){if(NB.own||!isNet()||nbOwner()!==p||typeof m.s!=='string'||m.s.length>300||!Number.isFinite(m.t))return;let a;try{a=Uint8Array.from(atob(m.s),c=>c.charCodeAt(0))}catch{return}const D=new DataView(a.buffer),same=NB.from===p.id;NB.from=p.id;
+    D.setUint8(o+11,(b.stance==='crouch'?1:0)|(b.dead?2:0)|(b.job==='reload'?4:0)|(b.job==='heal'?8:0)|(b.rd>.5?16:0)|(b.out?32:0)|(b.stance==='prone'?128:0));D.setUint8(o+12,clamp(Math.ceil(b.hp),0,255));D.setUint8(o+13,b.n&255);D.setUint8(o+14,b.ep);D.setUint8(o+15,b.kills&255);D.setUint8(o+16,b.deaths&255)});return new Uint8Array(D.buffer)}
+function nbState(p,m){if(NB.own||!isNet()||nbOwner()!==p||!m.s||m.s.length>300||!Number.isFinite(m.t))return;let a=m.s;if(typeof a==='string')try{a=Uint8Array.from(atob(a),c=>c.charCodeAt(0))}catch{return}const D=new DataView(a.buffer,a.byteOffset),same=NB.from===p.id;NB.from=p.id;
   net.nb.forEach((b,i)=>{const o=i*18,q=b.q;if(!b.net||o+18>a.length)return;if(!same)nbFresh(q);if(D.getUint8(o+11)&32){if(!b.out)nbBench(b);return}if(b.out){b.out=false;nbFresh(q);q.epS=null}b.kills=Math.max(b.kills,D.getUint8(o+15));b.deaths=Math.max(b.deaths,D.getUint8(o+16));
     netTake(q,{t:m.t,x:clamp(D.getInt16(o)/100,-LIM.x,LIM.x),y:D.getInt16(o+2)/100,z:clamp(D.getInt16(o+4)/100,LIM.z0,LIM.z1),yaw:D.getInt16(o+6)/10000,pit:D.getInt8(o+8)/80,vx:D.getInt8(o+9)/12,vz:D.getInt8(o+10)/12,f:D.getUint8(o+11),hp:D.getUint8(o+12),n:D.getUint8(o+13),ep:D.getUint8(o+14)})})}
 // ---- hits

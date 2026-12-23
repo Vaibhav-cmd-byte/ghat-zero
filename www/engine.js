@@ -34,7 +34,6 @@ const NORIM=new Float32Array(4);
 
 // ---- GLSL ------------------------------------------------------------------
 // Lite: iPhones and small phones get simpler shaders, smaller textures and a gentler start (chosen once, at boot)
-const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 E.lite=false;E.nl=8;
 const HEAD0='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
 const HEAD=()=>HEAD0+(E.lite?'#define LITE\n':'')+`#define NL ${E.nl}\n`;

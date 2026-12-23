@@ -69,7 +69,7 @@ function link(id,call){const pc=new RTCPeerConnection({iceServers:NET.ice}),p={i
   pc.onicecandidate=e=>{if(e.candidate)net.sock?.send('CANDIDATE',id,{ice:e.candidate.toJSON()})};
   pc.onconnectionstatechange=()=>{const s=pc.connectionState;if(s==='failed'||s==='closed')netDrop(p)};
   if(call)pc.setLocalDescription().then(()=>net.sock.send('OFFER',id,{sdp:pc.localDescription})).catch(()=>netDrop(p));return p}
-function netShut(p){p.dead=true;for(const c of[p.fast,p.sure])if(c)c.onmessage=c.onclose=c.onopen=null;if(!p.pc)return;p.pc.onconnectionstatechange=p.pc.onicecandidate=null;setTimeout(()=>{try{p.pc.close()}catch{}},80)}
+function netShut(p){p.dead=true;if(p.rtc)rtcClose(p);for(const c of[p.fast,p.sure])if(c)c.onmessage=c.onclose=c.onopen=null;if(!p.pc)return;p.pc.onconnectionstatechange=p.pc.onicecandidate=null;setTimeout(()=>{try{p.pc.close()}catch{}},80)}
 function netDrop(p,bye){if(p.dead)return;const was=p.open;netShut(p);if(net.peers.get(p.id)===p)net.peers.delete(p.id);if(p.body){bots=bots.filter(b=>b!==p.body);p.body=null;$('dirs').innerHTML=''}if(!was)return lobby();if(isNet()&&G.state==='play')line(p.name+(bye?' left':' lost connection'));vsLeft(p,bye);
   // everyone vanished at once without a goodbye: it was my own connection, so walk back in
   if(!bye&&!NET.srvOn&&net.on&&!ready().length&&net.rank>1&&!net.back){net.back=true;const c=net.code,go=G.state;setTimeout(()=>{net.back=false;if(!net.on||ready().length||net.code!==c)return;const r=net.round;if(go==='play')line('Reconnecting');netJoin(c);net.round=r},1200)}
@@ -77,13 +77,14 @@ function netDrop(p,bye){if(p.dead)return;const was=p.open;netShut(p);if(net.peer
 const netSend=(p,m)=>{if(p.sure.readyState==='open')p.sure.send(JSON.stringify(m))},netAll=m=>{const s=JSON.stringify(m);for(const p of net.peers.values())if(p.sure.readyState==='open')p.sure.send(s)};
 const leftS=()=>!net.round?0:Math.max(0,net.solo?net.round.left:(net.round.end-Date.now())/1000); /* alone, the clock stops with the game */
 // v: 2 = knows 1v1, 4v4 and the places in match.js. mc: the match I would start. sd: the side I would like
-const hello=()=>{const R=vsRound(),ffa=R&&R.t==='ffa';return{k:'hi',v:2,n:myName(),r:net.rank,kl:net.kills,d:net.deaths,sd:net.sd,bc:nbPick(),mc:mkCfg(),q:net.q,round:ffa?R:null,rd:ffa?null:R}};
+const hello=()=>{const R=vsRound(),ffa=R&&R.t==='ffa';return{k:'hi',v:2,rt:NET.srvOn&&RTC.on?1:0,lt:E.lite?1:0,n:myName(),r:net.rank,kl:net.kills,d:net.deaths,sd:net.sd,bc:nbPick(),mc:mkCfg(),q:net.q,round:ffa?R:null,rd:ffa?null:R}};
 
 // ---- reliable messages
 function netSure(p,m){switch(m.k){
-  case'hi':{const first=!p.open;p.name=cleanName(m.n)||'Player';p.rank=num(m.r,1,1e6);p.kills=num(m.kl,0,255);p.deaths=num(m.d,0,255);p.bc=nbClean(m.bc);p.v=num(m.v,0,99)|0;p.sd=m.sd===2?2:1;p.mc=mkClean(m.mc);p.q=Array.isArray(m.q)?m.q.slice(0,8).map(String):[];p.open=true;if(p.body)p.body.name=p.name;if(net.busy){net.busy=false;clearTimeout(net.to)}
+  case'hi':{const first=!p.open;p.name=cleanName(m.n)||'Player';p.rank=num(m.r,1,1e6);p.kills=num(m.kl,0,255);p.deaths=num(m.d,0,255);p.bc=nbClean(m.bc);p.v=num(m.v,0,99)|0;p.lt=m.lt===undefined?undefined:m.lt?1:0;if(m.rt&&NET.srvOn&&srv.slot<p.slot)rtcOpen(p,true);p.sd=m.sd===2?2:1;p.mc=mkClean(m.mc);p.q=Array.isArray(m.q)?m.q.slice(0,8).map(String):[];p.open=true;if(p.body)p.body.name=p.name;if(net.busy){net.busy=false;clearTimeout(net.to)}
     if(first){snd.pick();if(isNet()&&G.state==='play')vsJoined(p);else if(m.rd&&typeof m.rd==='object')vsWalkIn(m.rd);else if(m.round&&(!net.round||leftS()<=0))startNet({...m.round,t:'ffa',left:num(m.round.left,1,NET.time)})}if(!isLeader()&&net.door){net.door.close();net.door=null}lobby();break}
   case'start':if(p.open&&p.rank===leader().rank&&!isLeader())vsBegin(m);break;
+  case'rtc':if(NET.srvOn)rtcSignal(p,m);break;
   case'sc':vsScore(p,m);break;
   case'end':vsOver(p,m);break;
   case'bs':nbState(p,m);break;
@@ -106,6 +107,7 @@ function netState(){const D=DV;D.setUint8(0,0);D.setFloat64(1,nowMs());D.setInt1
 function netFast(p,ab){const D=new DataView(ab);if(ab.byteLength<9)return;const k=D.getUint8(0),t=D.getFloat64(1),now=nowMs();if(!Number.isFinite(t))return;
   if(k===1){D.setUint8(0,2);if(p.fast.readyState==='open')p.fast.send(ab);return}
   if(k===2){const r=clamp(now-t,0,3000);p.ping=p.ping?p.ping*.8+r*.2:r;return}
+  if(k===3)return nbState(p,{t,s:new Uint8Array(ab,9)}); /* bots, over a direct line */
   if(k!==0||ab.byteLength<27)return;
   // teams: only friends who are in this very match count, and their packets say which side they are on
   if(isVs()){if(ab.byteLength<29||D.getUint8(28)!==net.rid)return;const sd=D.getUint8(27);if(sd!==1&&sd!==2)return;if(p.side!==sd||!p.body){p.side=net.w[p.id]=sd;const b=netBodyFor(p);b.team=sd;vsDress(b)}}
@@ -114,8 +116,9 @@ function netFast(p,ab){const D=new DataView(ab);if(ab.byteLength<9)return;const 
 // file one snapshot of a friend or a bot. True when it is the newest
 function netTake(p,s){const t=s.t,now=nowMs();
   // learn the other phone's clock from its quickest packets; the spread of the rest is the jitter
-  const o=now-t;p.snap=now;if(now-p.mt>2500){p.mt=now;p.m1=p.m0;p.m0=o}p.m0=Math.min(p.m0,o);p.off=Math.min(p.m0,p.m1);p.jit+=(Math.min(300,o-p.off)-p.jit)*(o-p.off>p.jit?.25:.02);
-  const B=p.buf;let i=B.length;if(i&&t-B[i-1].t>0&&t-B[i-1].t<400)p.iv+=(t-B[i-1].t-p.iv)*.08;while(i>0&&B[i-1].t>t)i--;if(i>0&&B[i-1].t===t)return false;const newest=i===B.length;B.splice(i,0,s);if(B.length>40)B.shift();return newest}
+  const B=p.buf;p.snap=now;for(let i=B.length-1;i>=0&&B[i].t>=t;i--)if(B[i].t===t)return false; /* seen already: it also came the other way */
+  const o=now-t;if(now-p.mt>2500){p.mt=now;p.m1=p.m0;p.m0=o}p.m0=Math.min(p.m0,o);p.off=Math.min(p.m0,p.m1);p.jit+=(Math.min(300,o-p.off)-p.jit)*(o-p.off>p.jit?.25:.02);
+  let i=B.length;if(i&&t-B[i-1].t>0&&t-B[i-1].t<400)p.iv+=(t-B[i-1].t-p.iv)*.08;while(i>0&&B[i-1].t>t)i--;const newest=i===B.length;B.splice(i,0,s);if(B.length>40)B.shift();return newest}
 setInterval(()=>{if(!net.on)return;const b=new ArrayBuffer(9),D=new DataView(b);D.setUint8(0,1);D.setFloat64(1,nowMs());const t=nowMs(),big=ready().length>3&&(net.pt=(net.pt||0)+1)%3;/* a full room measures its pings less often */for(const p of[...net.peers.values()]){if(!big&&p.open&&p.fast.readyState==='open')p.fast.send(b);if(p.open?t-p.seen>25000:t-p.t0>30000)netDrop(p)}if(net.started&&!net.busy&&isLeader()&&!NET.srvOn)openDoor();if(!$('lobby').hidden)lobby()},1000);
 
 // ---- a friend's body: a bot without a brain, driven by packets

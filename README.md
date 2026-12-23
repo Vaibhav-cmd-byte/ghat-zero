@@ -76,6 +76,7 @@ npm start
 
 | File | What it does |
 |---|---|
+| `www/device.js` | What this phone and browser can do, and their quirks (Safari, Brave, back button, weak phones) |
 | `www/enemy-ai.js` | The bots' brain: senses, memory, decisions, aim |
 | `www/citymind.js` | The mood logic on its own: confidence, regret, boredom, freedom. No game code |
 | `www/mind.js` | Puts that logic into rivals and the crowd |
@@ -132,3 +133,11 @@ About every third building on the main bazaar street is a 3-storey house (`Ghar_
 - **Score**: every phone counts, the longest-standing player's count is the official one (sent twice a second). If that player leaves, the next one carries on with the same score.
 - **Places** (`PLACES`): the first four keep their order, because older versions know them by number. Extra cover for the small places is in `buildArenas()`; it must not use the world's random numbers, or phones would build different cities.
 - **Older versions** in the room: only Free for all in the first four places is offered, and the lobby says who needs the update.
+
+## Phones, browsers and slow connections
+
+- **Device quirks** live in `www/device.js`: weak-phone check, Brave (its made-up memory size is ignored), a clear message when WebGL 2 is missing, back button and Safari edge swipe pause the match instead of leaving, sound wakes up after a call.
+- **Graphics** adjust by themselves: normal, then lighter step by step while it runs slowly (`pace` in `www/help.js`), Lite from the start on weak phones, and an even 30 FPS when nothing is left to lower.
+- **Direct line** (`www/netsrv.js`): in a room every pair of phones also tries a direct WebRTC line for movement and bots. Lower ping, no waiting for lost packets, and about four times fewer messages through the server. The server stays the backup and still gets one movement packet in five for its speed check. Friends in a room can therefore see each other's IP address. `?direct=0` on the link turns it off.
+- **Bots** are run by a strong phone when there is one, so an iPhone or a small phone that hosts does not have to.
+- `www/soldier.js` (1.2 MB) is only fetched for third person and the Profile screen.

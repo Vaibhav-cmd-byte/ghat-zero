@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------- me.js: your soldier (third person + Profile screen)
 'use strict';
-let SOLD=null;
-function soldierMesh(){if(SOLD||!window.SOLDIER)return SOLD;const d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),S=window.SOLDIER;SOLD=skinVAO({v:d(S.v),c:d(S.c),i:new Uint32Array(d(S.i).buffer)});window.SOLDIER=null;return SOLD}
+let SOLD=null,soldAsk=false;
+// 1.2 MB that only third person and the Profile screen need: fetched the first time one of them asks
+function soldierLoad(){if(soldAsk)return;soldAsk=true;const s=document.createElement('script'),v=(document.querySelector('script[src*="game.js"]')||{}).src||'';s.src='soldier.js'+(v.includes('?')?v.slice(v.indexOf('?')):'');s.onerror=()=>{s.remove();setTimeout(()=>soldAsk=false,5000)};document.head.append(s)}
+function soldierMesh(){if(!SOLD&&!window.SOLDIER)soldierLoad();if(SOLD||!window.SOLDIER)return SOLD;const d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),S=window.SOLDIER;SOLD=skinVAO({v:d(S.v),c:d(S.c),i:new Uint32Array(d(S.i).buffer)});window.SOLDIER=null;return SOLD}
 // gear, jacket, trousers, boots/gloves/helmet
 const KIT_PAL=new Float32Array([.085,.085,.075, .30,.28,.21, .20,.21,.16, .075,.075,.07]);
 const me={id:'me',name:'You',x:0,y:0,z:0,yaw:0,vel:{x:0,z:0},sv:0,ph:0,aimP:0,st:0,hx:0,hz:0,rd:0,job:'',cd:0,t:0,stance:'stand',bones:new Float32Array(204),J:null,pal:KIT_PAL,seed:new Float32Array([.31,.57,.75,.10]),mesh:null};

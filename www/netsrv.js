@@ -34,7 +34,22 @@ function srvBin(ab){const b=new Uint8Array(ab);if(b.length<2)return;const f=b[0]
 // a friend, as net.js expects one: two "channels" that both go through the server
 function srvPeer(s,n){const id='s'+s;let p=net.peers.get(id);if(p&&!p.dead)return p;
   p={id,slot:s,pc:null,call:false,iq:[],open:false,name:cleanName(n)||'Player',rank:s+1,ping:0,off:null,m0:1e15,m1:1e15,mt:0,iv:50,snap:nowMs(),jit:0,buf:[],kills:0,deaths:0,seen:nowMs(),body:null,shotN:null,t0:nowMs()};
-  p.fast={readyState:'open',send:ab=>srvFast(s,ab),get bufferedAmount(){return srv.ws?srv.ws.bufferedAmount:0}};p.sure={readyState:'open',send:t=>srvSure(s,t)};net.peers.set(id,p);setTimeout(()=>{if(!p.dead)netSend(p,hello())},0);return p}
+  p.fast={readyState:'open',send:ab=>{if(!rtcSend(p,ab))srvFast(s,ab)},get bufferedAmount(){return srv.ws?srv.ws.bufferedAmount:0}};p.sure={readyState:'open',send:t=>srvSure(s,t)};net.peers.set(id,p);setTimeout(()=>{if(!p.dead)netSend(p,hello())},0);return p}
+// ---- a direct line between two phones, on top of the server
+// The server carries everything, always. Each pair of phones also tries to open a direct, lossy line for movement and bots: lower ping,
+// and a lost packet never holds up the next one. When the networks do not allow it, or it drops, movement goes through the server again.
+const RTC={ice:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}],on:!!window.RTCPeerConnection&&new URLSearchParams(location.search).get('direct')!=='0'};
+const rtcUp=p=>!!(p.rtc&&p.rtc.up&&p.rtc.dc.readyState==='open');
+function rtcOpen(p,call){if(!RTC.on||p.dead||p.rtc||(p.rtcN=(p.rtcN||0)+1)>3)return p.rtc;let pc,dc;try{pc=new RTCPeerConnection({iceServers:RTC.ice});dc=pc.createDataChannel('f',{negotiated:true,id:0,ordered:false,maxRetransmits:0})}catch{return null}
+  const R=p.rtc={pc,dc,iq:[],up:false,n:0};dc.binaryType='arraybuffer';dc.onmessage=e=>{if(p.dead||!(e.data instanceof ArrayBuffer)||e.data.byteLength>400)return;p.seen=nowMs();netFast(p,e.data)};
+  pc.onicecandidate=e=>{if(e.candidate)netSend(p,{k:'rtc',c:e.candidate.toJSON()})};pc.oniceconnectionstatechange=()=>{const s=pc.iceConnectionState;R.up=s==='connected'||s==='completed';if(s==='failed'){rtcClose(p);if(call)setTimeout(()=>rtcOpen(p,true),15000)}};
+  if(call)pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>netSend(p,{k:'rtc',o:pc.localDescription.sdp})).catch(()=>rtcClose(p));return R}
+function rtcSignal(p,m){if(typeof m.o==='string'&&p.rtc)rtcClose(p);const R=p.rtc||(typeof m.o==='string'?rtcOpen(p,false):null);if(!R)return;const pc=R.pc,remote=(type,sdp)=>pc.setRemoteDescription({type,sdp}).then(()=>{for(const c of R.iq.splice(0))pc.addIceCandidate(c).catch(()=>{})});
+  if(typeof m.o==='string')remote('offer',m.o).then(()=>pc.createAnswer()).then(a=>pc.setLocalDescription(a)).then(()=>netSend(p,{k:'rtc',a:pc.localDescription.sdp})).catch(()=>rtcClose(p));
+  else if(typeof m.a==='string')remote('answer',m.a).catch(()=>rtcClose(p));else if(m.c&&typeof m.c==='object'){if(pc.remoteDescription)pc.addIceCandidate(m.c).catch(()=>{});else if(R.iq.length<40)R.iq.push(m.c)}}
+function rtcClose(p){const R=p.rtc;if(!R)return;p.rtc=null;R.pc.onicecandidate=R.pc.oniceconnectionstatechange=R.dc.onmessage=null;try{R.pc.close()}catch{}}
+// true: sent, and the server does not need it. One movement packet in five still goes there too, for its speed check and as a safety net
+function rtcSend(p,ab){if(!rtcUp(p)||p.rtc.dc.bufferedAmount>3000)return false;try{p.rtc.dc.send(ab)}catch{return false}return new Uint8Array(ab)[0]!==0||!!(p.rtc.n++%5)}
 // net.js sends the same packet to each friend; the server can copy it, so send it once. A pong answers one friend's clock, so it goes only to them
 function srvFast(s,ab){const ws=srv.ws;if(!ws||ws.readyState!==1)return;const src=new Uint8Array(ab),pong=src[0]===2;if(!pong){const key=src[0]*1e15+new DataView(ab).getFloat64(1);if(key===srv.lastB)return;srv.lastB=key}const b=new Uint8Array(src.length+1);b[0]=pong?s:255;b.set(src,1);ws.send(b)}
 function srvSure(s,t){if(!srv.pend.size)queueMicrotask(srvFlush);(srv.pend.get(t)||srv.pend.set(t,new Set()).get(t)).add(s)}
@@ -42,4 +57,8 @@ function srvFlush(){const ws=srv.ws,all=[...net.peers.values()].filter(p=>!p.dea
 function srvPingNow(){const ws=srv.ws;if(!ws||ws.readyState!==1)return;const b=new ArrayBuffer(10),D=new DataView(b);D.setUint8(0,254);D.setUint8(1,1);D.setFloat64(2,nowMs());ws.send(b)}
 setInterval(()=>{if(NET.srvOn&&net.on)srvPingNow()},2000);
 // your ping to the server, live in the lobby and on the scoreboard
-setInterval(()=>{if(!NET.srvOn||!net.on)return;const e=$('lbPing');if(e)e.textContent=srv.ws&&srv.ws.readyState===1&&srv.pingN?`Ping ${Math.round(srv.ping)} ms`:srv.want?'Connecting':'';const h=$('netPing');if(h){h.hidden=!(isNet()&&G.state==='play');h.textContent=Math.round(srv.ping)+' ms';h.className=srv.ping<90?'g':srv.ping<180?'y':'r'}},500);
+// with a direct line to everyone, that is the ping that matters
+setInterval(()=>{if(!NET.srvOn||!net.on)return;const L=ready(),D=L.filter(rtcUp),all=L.length>0&&D.length===L.length,ms=Math.round(all?Math.max(...D.map(p=>p.ping)):srv.ping),live=isNet()&&G.state==='play',e=$('lbPing'),h=$('netPing');
+  e.textContent=srv.ws&&srv.ws.readyState===1&&srv.pingN?`Ping ${Math.round(srv.ping)} ms${D.length?`. Direct line to ${D.map(p=>p.name).join(', ')}`:''}`:srv.want?'Connecting':'';h.hidden=!live;h.textContent=ms+(all?' ms direct':' ms');h.className=ms<90?'g':ms<180?'y':'r';
+  // a slow line for 8 seconds: say what helps, once per match
+  if(!live||ms<230)net.slow=0;else if((net.slow=(net.slow||0)+.5)===8)tips.push(['slow',`Slow connection (${ms} ms). Try the other one: Wi-Fi or mobile data.`])},500);
