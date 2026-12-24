@@ -98,7 +98,7 @@ const allNew=()=>ready().every(p=>p.v>=2);
 function vsPlace(t,a,o={}){const ok=i=>PLACES[i].t.split(' ').includes(t)&&!(o.bot&&PLACES[i].roof)&&!(o.old&&i>3);if(a>=0&&ok(a))return a;const L=PLACES.map((_,i)=>i).filter(ok),F=L.filter(i=>i!==net.lastA);return net.lastA=pick(F.length?F:L)}
 // everyone gets the side they asked for, until it is full
 function vsSplit(P){const n=[0,0,0],w={};for(const p of P){let s=p.sd===2?2:1;if(n[s]>=4)s=other(s);n[s]++;w[p.id]=s}return w}
-function hostStart(){if(!isLeader()||net.solo)return;const c=mkCfg(),b=nbPick(),old=!allNew(),t=old?'ffa':c.t,P=[{id:net.id,rank:net.rank,sd:net.sd},...ready()].sort((x,y)=>x.rank-y.rank),w={};if(t==='ffa'&&P.length<2&&!b.n)return;
+function hostStart(){if(!isLeader()||net.solo||offMap().length)return;const c=mkCfg(),b=nbPick(),old=!allNew(),t=old?'ffa':c.t,P=[{id:net.id,rank:net.rank,sd:net.sd},...ready()].sort((x,y)=>x.rank-y.rank),w={};if(t==='ffa'&&P.length<2&&!b.n)return;
   if(t==='duel')vsLine().slice(0,2).forEach((id,i)=>w[id]=i+1);
   if(t==='team')Object.assign(w,vsSplit(P));
   const o={k:'start',v:2,t,a:vsPlace(t,c.a,{old,bot:t==='duel'&&P.length<2}),left:VS[t].time,n:pickNight(),b,f:Math.random()<.5?1:0,w,id:1+Math.floor(rnd(255))};netAll(o);vsBegin(o)}

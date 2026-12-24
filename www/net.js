@@ -77,13 +77,17 @@ function netDrop(p,bye){if(p.dead)return;const was=p.open;netShut(p);if(net.peer
 const netSend=(p,m)=>{if(p.sure.readyState==='open')p.sure.send(JSON.stringify(m))},netAll=m=>{const s=JSON.stringify(m);for(const p of net.peers.values())if(p.sure.readyState==='open')p.sure.send(s)};
 const leftS=()=>!net.round?0:Math.max(0,net.solo?net.round.left:(net.round.end-Date.now())/1000); /* alone, the clock stops with the game */
 // v: 2 = knows 1v1, 4v4 and the places in match.js. mc: the match I would start. sd: the side I would like
-const hello=()=>{const R=vsRound(),ffa=R&&R.t==='ffa';return{k:'hi',v:2,rt:NET.srvOn&&RTC.on?1:0,lt:E.lite?1:0,n:myName(),r:net.rank,kl:net.kills,d:net.deaths,sd:net.sd,bc:nbPick(),mc:mkCfg(),q:net.q,round:ffa?R:null,rd:ffa?null:R}};
+// mp: the city this phone has built (KN.sig in kanpur.js, 0 = the old map). Phones with different cities cannot share a match:
+// walls and starting places would not agree
+const myMap=()=>KN.on?KN.sig:0,sameMap=p=>(p.mp||0)===myMap(),offMap=()=>ready().filter(p=>!sameMap(p)).map(p=>p.name);
+const offMsg=L=>`${L.join(', ')} ${L.length>1?'have':'has'} a different version of the map. Update the game on every phone, then make a new room.`;
+const hello=()=>{const R=vsRound(),ffa=R&&R.t==='ffa';return{k:'hi',v:2,mp:myMap(),rt:NET.srvOn&&RTC.on?1:0,lt:E.lite?1:0,n:myName(),r:net.rank,kl:net.kills,d:net.deaths,sd:net.sd,bc:nbPick(),mc:mkCfg(),q:net.q,round:ffa?R:null,rd:ffa?null:R}};
 
 // ---- reliable messages
-function netSure(p,m){switch(m.k){
-  case'hi':{const first=!p.open;p.name=cleanName(m.n)||'Player';p.rank=num(m.r,1,1e6);p.kills=num(m.kl,0,255);p.deaths=num(m.d,0,255);p.bc=nbClean(m.bc);p.v=num(m.v,0,99)|0;p.lt=m.lt===undefined?undefined:m.lt?1:0;if(m.rt&&NET.srvOn&&srv.slot<p.slot)rtcOpen(p,true);p.sd=m.sd===2?2:1;p.mc=mkClean(m.mc);p.q=Array.isArray(m.q)?m.q.slice(0,8).map(String):[];p.open=true;if(p.body)p.body.name=p.name;if(net.busy){net.busy=false;clearTimeout(net.to)}
-    if(first){snd.pick();if(isNet()&&G.state==='play')vsJoined(p);else if(m.rd&&typeof m.rd==='object')vsWalkIn(m.rd);else if(m.round&&(!net.round||leftS()<=0))startNet({...m.round,t:'ffa',left:num(m.round.left,1,NET.time)})}if(!isLeader()&&net.door){net.door.close();net.door=null}lobby();break}
-  case'start':if(p.open&&p.rank===leader().rank&&!isLeader())vsBegin(m);break;
+function netSure(p,m){if(p.open&&!sameMap(p)&&!['hi','bye','start'].includes(m.k))return;switch(m.k){
+  case'hi':{const first=!p.open;p.name=cleanName(m.n)||'Player';p.rank=num(m.r,1,1e6);p.kills=num(m.kl,0,255);p.deaths=num(m.d,0,255);p.bc=nbClean(m.bc);p.v=num(m.v,0,99)|0;p.mp=num(m.mp,0,4294967295)>>>0;p.lt=m.lt===undefined?undefined:m.lt?1:0;if(m.rt&&NET.srvOn&&srv.slot<p.slot)rtcOpen(p,true);p.sd=m.sd===2?2:1;p.mc=mkClean(m.mc);p.q=Array.isArray(m.q)?m.q.slice(0,8).map(String):[];p.open=true;if(p.body)p.body.name=p.name;if(net.busy){net.busy=false;clearTimeout(net.to)}
+    if(first){snd.pick();if(!sameMap(p)){if(isNet()&&G.state==='play')line(p.name+' has a different version of the map')}else if(isNet()&&G.state==='play')vsJoined(p);else if(m.rd&&typeof m.rd==='object')vsWalkIn(m.rd);else if(m.round&&(!net.round||leftS()<=0))startNet({...m.round,t:'ffa',left:num(m.round.left,1,NET.time)})}if(!isLeader()&&net.door){net.door.close();net.door=null}lobby();break}
+  case'start':if(p.open&&p.rank===leader().rank&&!isLeader())sameMap(p)?vsBegin(m):lobby();break;
   case'rtc':if(NET.srvOn)rtcSignal(p,m);break;
   case'sc':vsScore(p,m);break;
   case'end':vsOver(p,m);break;
@@ -108,7 +112,7 @@ function netFast(p,ab){const D=new DataView(ab);if(ab.byteLength<9)return;const 
   if(k===1){D.setUint8(0,2);if(p.fast.readyState==='open')p.fast.send(ab);return}
   if(k===2){const r=clamp(now-t,0,3000);p.ping=p.ping?p.ping*.8+r*.2:r;return}
   if(k===3)return nbState(p,{t,s:new Uint8Array(ab,9)}); /* bots, over a direct line */
-  if(k!==0||ab.byteLength<27)return;
+  if(k!==0||ab.byteLength<27||!sameMap(p))return;
   // teams: only friends who are in this very match count, and their packets say which side they are on
   if(isVs()){if(ab.byteLength<29||D.getUint8(28)!==net.rid)return;const sd=D.getUint8(27);if(sd!==1&&sd!==2)return;if(p.side!==sd||!p.body){p.side=net.w[p.id]=sd;const b=netBodyFor(p);b.team=sd;vsDress(b)}}
   const s={t,x:D.getInt16(9)/100,y:D.getInt16(11)/100,z:D.getInt16(13)/100,yaw:D.getInt16(15)/10000,pit:D.getInt16(17)/10000,vx:D.getInt8(19)/12,vz:D.getInt8(20)/12,f:D.getUint8(21),hp:D.getUint8(22),n:D.getUint8(23),ep:D.getUint8(26)};
@@ -181,7 +185,7 @@ function netEnd(why){const vs=isVs();net.over=true;netAll({k:'sum',kl:net.kills,
 // ---- lobby
 function netRoom(){clearMatch();zone.on=false;pl.down=0;net.menu=false;G.mode='easy';G.state='menu';you.team=undefined;document.body.classList.remove('net','hunt','vs');show('lobby');lobby()}
 function lobby(){const L=$('lobby');if(!L||L.hidden)return;if(mkSolo||$('mkit').parentNode!==$('lbKit')){mkSolo=false;$('lbKit').append($('mkit'))}const room=net.on&&!net.busy;L.classList.toggle('room',room);$('lbIn').hidden=room;$('lbRoom').hidden=$('lbTop').hidden=!room;$('lbWait').hidden=!net.busy;$('lbForm').hidden=!!net.busy;$('lbErr').textContent=net.err||'';if(!room){$('lbGo').hidden=true;$('lbHint').textContent='';return}
-  const host=isLeader(),lead=leader(),C=host?mkCfg():lead.mc||{t:'ffa',a:-1},bc=host?nbPick():lead.bc||nbClean(),n=ready().length,old=ready().filter(p=>!(p.v>=2)).map(p=>p.name),on=net.duelOn;$('lbCode').textContent=net.code;mkShow(C,host);if(on&&(on.end<Date.now()||!Object.keys(on.w).some(id=>net.peers.has(id))))net.duelOn=null;
+  const host=isLeader(),lead=leader(),C=host?mkCfg():lead.mc||{t:'ffa',a:-1},bc=host?nbPick():lead.bc||nbClean(),n=ready().length,old=ready().filter(p=>!(p.v>=2)).map(p=>p.name),off=offMap(),on=net.duelOn;$('lbCode').textContent=net.code;mkShow(C,host);if(on&&(on.end<Date.now()||!Object.keys(on.w).some(id=>net.peers.has(id))))net.duelOn=null;
   // the players: a list, a waiting line for 1v1, or two sides for 4v4
   const all=[{id:net.id,name:myName(),me:1,rank:net.rank,sd:net.sd},...ready()].sort((a,b)=>a.rank-b.rank),U=$('lbList'),W2=C.t==='team'?vsSplit(all):null,line2=C.t==='duel'?vsLine():null;
   const row=(E0,r,t)=>{const e=document.createElement('p'),b=document.createElement('b'),q=document.createElement('span');b.textContent=r.name;q.textContent=[t,r.me?'you':r.rank===undefined?'':r.ping?Math.round(r.ping)+' ms':'connected',!t&&!W2&&r.rank===lead.rank?'starts the game':''].filter(Boolean).join(', ');if(r.rank===undefined)e.className='bot';e.append(b,q);E0.append(e)};U.innerHTML='';U.className=W2?'two':'';
@@ -189,8 +193,8 @@ function lobby(){const L=$('lobby');if(!L||L.hidden)return;if(mkSolo||$('mkit').
   else if(line2)line2.forEach((id,i)=>{const r=all.find(q=>q.id===id);if(r)row(U,r,all.length>2?i<2?'plays':i===2?'next':'waiting':'')});else for(const r of all)row(U,r);
   if(line2&&all.length<2)row(U,{name:'1 bot'});
   const sw=$('lbSide'),full=W2&&all.filter(r=>W2[r.id]!==W2[net.id]).length>=4;sw.hidden=!W2||n<1;sw.disabled=!!full;
-  const go=$('lbGo');go.hidden=!host;go.disabled=!!net.duelOn||C.t==='ffa'&&!n&&!bc.n;const nm=id=>(all.find(r=>r.id===id)||{name:'a friend'}).name,V=VS[C.t],bots=C.t==='ffa'?nbSay(bc):C.t==='team'?`${NB.word[bc.l]} bots fill the empty places`:'';
-  $('lbHint').textContent=net.duelOn?`${Object.keys(net.duelOn.w).map(nm).join(' and ')} are playing 1v1. You can play when they finish.`:old.length?`${host?'':`Waiting for ${lead.name} to start. `}${old.join(', ')} ${old.length>1?'have':'has'} an older version. 1v1, 4v4 and the new places need the update.`:!host?`Waiting for ${lead.name} to start. ${V.n}${C.a<0?'':' at '+PLACES[C.a].n}.${bots?' '+bots+'.':''}`:!n?`Send the link or the code to your friends.${C.t==='team'?' Friends on your side play with you against the bots.':C.t==='duel'?' Until one joins, you play a bot.':bc.n?' You can also start now with the bots.':''}`:C.t==='duel'&&n>1?'First two in the line play. The winner stays on.':C.t==='team'?`Friends on the same side play together. ${NB.word[bc.l]} bots fill the empty places.`:`${n+1} of ${NET.max} players. Start when everyone is in.`}
+  const go=$('lbGo');go.hidden=!host;go.disabled=!!net.duelOn||off.length>0||C.t==='ffa'&&!n&&!bc.n;const nm=id=>(all.find(r=>r.id===id)||{name:'a friend'}).name,V=VS[C.t],bots=C.t==='ffa'?nbSay(bc):C.t==='team'?`${NB.word[bc.l]} bots fill the empty places`:'';
+  $('lbHint').textContent=off.length?offMsg(off):net.duelOn?`${Object.keys(net.duelOn.w).map(nm).join(' and ')} are playing 1v1. You can play when they finish.`:old.length?`${host?'':`Waiting for ${lead.name} to start. `}${old.join(', ')} ${old.length>1?'have':'has'} an older version. 1v1, 4v4 and the new places need the update.`:!host?`Waiting for ${lead.name} to start. ${V.n}${C.a<0?'':' at '+PLACES[C.a].n}.${bots?' '+bots+'.':''}`:!n?`Send the link or the code to your friends.${C.t==='team'?' Friends on your side play with you against the bots.':C.t==='duel'?' Until one joins, you play a bot.':bc.n?' You can also start now with the bots.':''}`:C.t==='duel'&&n>1?'First two in the line play. The winner stays on.':C.t==='team'?`Friends on the same side play together. ${NB.word[bc.l]} bots fill the empty places.`:`${n+1} of ${NET.max} players. Start when everyone is in.`}
 const roomLink=()=>SHARE_URL+'?room='+net.code+(NET.srvOn?'&server=1':'&server=0');
 {const nm=$('lbName'),cd=$('lbCodeIn');nm.value=cleanName(store.get('name',''));const saveName=()=>{const n=cleanName(nm.value);nm.value=n;if(!n){net.err='Type your name first.';lobby();nm.focus();return false}store.set('name',nameC=n);net.err='';return true};
   $('netB').addEventListener('click',()=>{audioInit();show('lobby');lobby()});$('lbNew').addEventListener('click',()=>saveName()&&netCreate());$('lbJoin').addEventListener('click',()=>saveName()&&netJoin(cd.value));cd.addEventListener('input',()=>{const v=cleanCode(cd.value);if(cd.value!==v)cd.value=v});for(const e of[nm,cd])e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.target.blur();if(cleanCode(cd.value).length===codeLen())$('lbJoin').click()}});

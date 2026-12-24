@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ghat Zero</title>
-<meta name="claude:search" content="Ghat Zero is a first-person action game that runs in the browser. In Aura Hunt, a 3-minute round, players take Aura from kills, get faster and stronger as they carry it, glow so everyone hunts them, and bank it in a gold light to score. Set between the ghats of Varanasi and a western town, with battle royale and zombie wave modes. Touch or mouse and keyboard.">
+<meta name="claude:search" content="Ghat Zero is a first-person action game that runs in the browser. In Aura Hunt, a 3-minute round, players take Aura from kills, get faster and stronger as they carry it, glow so everyone hunts them, and bank it in a gold light to score. Set in a small copy of real Kanpur, from Kanpur Central and Birhana Road to the Ganga at Sarsaiya Ghat, with battle royale and zombie wave modes. Touch or mouse and keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ghat Zero">
 <link rel="preload" href="bodies.bin" as="fetch" crossorigin>
-<meta name="description" content="The stronger your aura, the more they hunt you. 3-minute rounds on the ghats of Varanasi.">
+<meta name="description" content="The stronger your aura, the more they hunt you. 3-minute rounds on the streets of Kanpur.">
 <style>
 :root{color-scheme:dark;--ink:#eef1f0;--red:#cf2f1c;--sun:#f2c94c;--dim:#a7afab;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -231,6 +231,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:30px}input[type=chec
 <script src="netbots.js"></script>
 <script src="match.js"></script>
 <script src="netsrv.js"></script>
+<script src="kanpur.js"></script>
 <script type="module">import*as AI from"./enemy-ai.js";window.AI=AI;dispatchEvent(new Event("ai"))</script>
 <script src="game.js"></script>
 <script>if("serviceWorker"in navigator&&!window.Capacitor&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>

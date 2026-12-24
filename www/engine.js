@@ -66,14 +66,14 @@ vec3 shade(vec3 al,float ro,float me,vec3 N,vec3 P,float ao,float wrap){vec3 V=n
  float sh=nl>-wrap?shadow(P,N):0.;vec3 F0=mix(vec3(.04),al,me),df=al*(1.-me);
  float d=clamp((nl+wrap)/(1.+wrap),0.,1.),a=ro*ro,nh=max(dot(N,H),0.),vh=max(dot(V,H),0.);
  float D=a*a/(3.1416*pow(nh*nh*(a*a-1.)+1.,2.)),k=(ro+1.);k=k*k/8.;float nll=max(nl,0.),G=.25/((nll*(1.-k)+k)*(nv*(1.-k)+k));
- vec3 F=F0+(1.-F0)*pow(1.-vh,5.);vec3 c=uSunC*sh*(df*d/3.1416*2.6+F*min(D*G*nll,14.));
+ vec3 F=F0+(1.-F0)*pow(max(1.-vh,0.),5.);vec3 c=uSunC*sh*(df*d/3.1416*2.6+F*min(D*G*nll,14.));
  vec3 am=mix(vec3(.30,.21,.14),vec3(.42,.46,.54),N.y*.5+.5);am+=vec3(.34,.20,.09)*max(dot(N,normalize(vec3(uSun.x,.1,uSun.z))),0.)*.8;
  c+=df*am*ao*.92*mix(vec3(1.),vec3(.16,.19,.27),uNt);
 
 #ifdef LITE
  c+=df*ao*vec3(.05,.06,.09)*uNt+(me>.3?al*skyCol(normalize(reflect(-V,N)))*ao*.7:vec3(0.));
 #else
- vec3 R=reflect(-V,N);vec3 fr=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);c+=skyCol(normalize(mix(R,N,a*.8)))*fr*ao*(1.-ro*.55)*smoothstep(-.35,.25,R.y+.1);
+ vec3 R=reflect(-V,N);vec3 fr=F0+(max(vec3(1.-ro),F0)-F0)*pow(max(1.-nv,0.),5.);c+=skyCol(normalize(mix(R,N,a*.8)))*fr*ao*(1.-ro*.55)*smoothstep(-.35,.25,R.y+.1);
 #endif
  for(int i=0;i<NL;i++){if(uLC[i].r+uLC[i].g<=0.)continue;vec3 L=uLP[i].xyz-P;float r=length(L);L/=r;float at=pow(clamp(1.-pow(r/uLP[i].w,4.),0.,1.),2.)/(r*r+.35);
   c+=uLC[i]*at*(df*max(dot(N,L),0.)*.8+F0*pow(max(dot(N,normalize(L+V)),0.),mix(80.,6.,ro))*.8);}
@@ -371,14 +371,14 @@ function frustum(m){const r=i=>[m[i],m[4+i],m[8+i],m[12+i]],w=r(3);return[[0,1],
 function drawInst(u,it,lo){gl.uniformMatrix4fv(u.uM,false,it.M);if(u.uSign)gl.uniform1f(u.uSign,it.sign);if(u.uVar)gl.uniform3fv(u.uVar,it.v);gl.bindVertexArray(it.m.vao);const n=lo&&it.m.lo?it.m.lo:it.m.n;gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,it.m.off);E.tris+=n/3}
 function lightMatrix(c,w,h,n,f){const s=E.sun,z=s,x=norm([z[2],0,-z[0]]),y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];const d=v=>v[0]*c[0]+v[1]*c[1]+v[2]*c[2];const V=new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-d(x),-d(y),-d(z),1]);return M4.mul(M4.ortho(w,h,n,f),V)}
 E.shC=[0,-4,-46];
-function renderStaticShadow(){const m=E.shS,C=E.shC;m.m=lightMatrix(C,58,46,-150,150);gl.bindFramebuffer(gl.FRAMEBUFFER,m.f);gl.viewport(0,0,m.n,m.n);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);const u=use('depth');gl.uniformMatrix4fv(u.uVP,false,m.m);for(const i of E.inst)if(i.cast&&!i.dyn&&!i.hide&&Math.hypot(i.c[0]-C[0],i.c[2]-C[2])-i.r<78)drawInst(u,i,i.r<30||E.qk==='low');gl.disable(gl.POLYGON_OFFSET_FILL)}
+function renderStaticShadow(){const m=E.shS,C=E.shC;m.m=lightMatrix(C,58,46,-150,150);gl.bindFramebuffer(gl.FRAMEBUFFER,m.f);gl.viewport(0,0,m.n,m.n);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);const u=use('depth');gl.uniformMatrix4fv(u.uVP,false,m.m);for(const i of E.inst)if(i.cast&&!i.dyn&&!i.hide&&Math.hypot(i.c[0]-C[0],i.c[2]-C[2])-i.r<78)drawInst(u,i,i.r<30||E.qk==='low');if(E.xs)E.xs(m.m,C);gl.disable(gl.POLYGON_OFFSET_FILL)}
 
 // While you run, the next shadow map is drawn into a spare one, a few buildings a frame, and swapped in when it is whole: no hitch
 let shJob=null;
 function shadowAhead(){const J=shJob;if(!J)return;let m=E.shB;if(!m||m.n!==E.shS.n){if(m){gl.deleteTexture(m.t);gl.deleteFramebuffer(m.f)}m=E.shB=shadowMap(E.shS.n)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,m.f);gl.viewport(0,0,m.n,m.n);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   if(!J.L){m.m=lightMatrix(J.C,58,46,-150,150);gl.clear(gl.DEPTH_BUFFER_BIT);J.L=E.inst.filter(i=>i.cast&&!i.dyn&&!i.hide&&Math.hypot(i.c[0]-J.C[0],i.c[2]-J.C[2])-i.r<78);J.i=0}
-  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);const u=use('depth');gl.uniformMatrix4fv(u.uVP,false,m.m);let t=0;while(J.i<J.L.length&&t<16000){const i=J.L[J.i++],lo=i.r<30||E.qk==='low';drawInst(u,i,lo);t+=(lo&&i.m.lo?i.m.lo:i.m.n)/3}gl.disable(gl.POLYGON_OFFSET_FILL);
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);const u=use('depth');gl.uniformMatrix4fv(u.uVP,false,m.m);let t=0;while(J.i<J.L.length&&t<16000){const i=J.L[J.i++],lo=i.r<30||E.qk==='low';drawInst(u,i,lo);t+=(lo&&i.m.lo?i.m.lo:i.m.n)/3}if(E.xs&&J.i>=J.L.length)E.xs(m.m,J.C);gl.disable(gl.POLYGON_OFFSET_FILL);
   if(J.i>=J.L.length){E.shB=E.shS;E.shS=m;shJob=null}}
 
 // ---- dynamic instanced quads (particles, decals) -----------------------------
@@ -400,7 +400,7 @@ function renderFrame(f){const q=E.q,r=E.rt,c=E.cam=f.cam;E.tris=0;
   // moving casters
   {const s=E.shD,fw=[-c.R[2][0],0,-c.R[2][2]];s.m=lightMatrix([c.pos[0]+fw[0]*11,c.pos[1]-1,c.pos[2]+fw[2]*11],19,15,-60,60);gl.bindFramebuffer(gl.FRAMEBUFFER,s.f);gl.viewport(0,0,s.n,s.n);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,3);
     let u=use('skinD');gl.uniformMatrix4fv(u.uVP,false,s.m);for(const z of f.zombies){if(Math.hypot(z.x-c.pos[0],z.z-c.pos[2])>32)continue;gl.uniform4fv(u.uB,z.bones);gl.bindVertexArray(z.mesh.vao);const h=z.mesh.lo||z.mesh;gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.n,gl.UNSIGNED_INT,0)}
-    u=use('depth');gl.uniformMatrix4fv(u.uVP,false,s.m);for(const i of E.inst)if(i.dyn&&!i.hide&&Math.abs(i.x-c.pos[0])+Math.abs(i.z-c.pos[2])<30)drawInst(u,i);gl.disable(gl.POLYGON_OFFSET_FILL)}
+    u=use('depth');gl.uniformMatrix4fv(u.uVP,false,s.m);for(const i of E.inst)if(i.dyn&&!i.hide&&Math.abs(i.x-c.pos[0])+Math.abs(i.z-c.pos[2])<30)drawInst(u,i);if(E.xd)E.xd(s.m,c.pos);gl.disable(gl.POLYGON_OFFSET_FILL)}
   bindTex(0,gl.TEXTURE_2D,E.shS.t);bindTex(1,gl.TEXTURE_2D,E.shD.t);bindTex(2,gl.TEXTURE_2D_ARRAY,E.ta);bindTex(3,gl.TEXTURE_2D_ARRAY,E.tb);bindTex(4,gl.TEXTURE_2D,E.matTex);bindTex(5,gl.TEXTURE_2D,E.sign);bindTex(6,gl.TEXTURE_2D,E.gunTex);
   gl.bindFramebuffer(gl.FRAMEBUFFER,r.ms||r.f);gl.viewport(0,0,r.w,r.h);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);gl.depthRange(.05,1);
   // gun first: fills depth, saves overdraw
@@ -409,6 +409,7 @@ function renderFrame(f){const q=E.q,r=E.rt,c=E.cam=f.cam;E.tris=0;
     gl.depthRange(.05,1)}
   const fr=frustum(c.vp);let u=use('world');lightUniforms(u);const L=[],k=c.zoom||1;for(const i of E.inst){if(i.hide||!inFrustum(fr,i.c,i.r))continue;i.d=Math.hypot(i.c[0]-c.pos[0],i.c[1]-c.pos[1],i.c[2]-c.pos[2])-i.r;if(i.r/(Math.max(i.d,0)+1)*k<q.cull)continue;L.push(i)}L.sort((a,b)=>a.d-b.d);const ls=k*(q.lodk||1.5);E.draws=L.length;for(const i of L){if(i.far&&i.d>i.lod*ls){gl.uniformMatrix4fv(u.uM,false,i.far.M);gl.uniform3fv(u.uVar,i.v);gl.bindVertexArray(i.far.m.vao);gl.drawElements(gl.TRIANGLES,i.far.m.n,gl.UNSIGNED_SHORT,i.far.m.off);E.tris+=i.far.m.n/3}else drawInst(u,i,i.d>i.lod*ls)}
   for(const s of f.casings){gl.uniformMatrix4fv(u.uM,false,s.M);gl.uniform3f(u.uVar,1,1,1);const m=E.mesh.Casing;gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}
+  if(E.xw)E.xw(fr,c,k); /* a map may draw its own things here (kanpur.js); xs and xd are the same for the two shadow passes */
   u=use('skin');lightUniforms(u);gl.uniform1f(u.uLScale,1);gl.uniform4f(u.uCut,0,0,0,1);for(const z of f.zombies){if(!inFrustum(fr,[z.x,z.y+.9,z.z],1.4))continue;gl.uniform4fv(u.uB,z.bones);gl.uniform3fv(u.uPal,z.pal);gl.uniform4fv(u.uSeed,z.seed);gl.uniform4fv(u.uRim,z.rim||NORIM);const D=Math.hypot(z.x-c.pos[0],z.z-c.pos[2])/k,h=D>(E.lite?8:q.lodk?15:26)&&z.mesh.lo||z.mesh;gl.bindVertexArray(h.vao);gl.drawElements(gl.TRIANGLES,h.n,gl.UNSIGNED_INT,0);E.tris+=h.n/3}
   {let on=false;for(const z of f.zombies){if(!z.gunM||!inFrustum(fr,[z.x,z.y+.9,z.z],1.6))continue;const D=Math.hypot(z.x-c.pos[0],z.z-c.pos[2])/k;if(D>150)continue;if(!on){u=use('gun');lightUniforms(u);gl.uniform4f(u.uCut,0,0,0,1);gl.uniform3f(u.uTint,1,1,1);on=true}gl.uniformMatrix4fv(u.uM,false,z.gunM);const n=D>22?E.gun.lo:E.gun.n;gl.bindVertexArray(E.gun.vao);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,0);gl.bindVertexArray(E.mag.vao);gl.drawElements(gl.TRIANGLES,E.mag.n,gl.UNSIGNED_SHORT,0);E.tris+=n/3}}
   if(E.grass&&q.grass){u=use('grass');lightUniforms(u);for(const g of E.grass){const d=Math.hypot(g.x-c.pos[0],g.z-c.pos[2])-g.r;if(d>q.gd*Math.sqrt(k)||!inFrustum(fr,[g.x,.5,g.z],g.r+1))continue;const n=Math.floor(g.n*q.grass*(d<14?1:d<30?.6:.35));gl.bindVertexArray(g.vao);gl.drawArraysInstanced(gl.TRIANGLES,0,d<22?24:12,n);E.tris+=n*4}}

@@ -1,6 +1,6 @@
 # Ghat Zero
 
-A first-person battle royale you can play fully offline, or with friends over the internet. Parachute onto a map that is half Varanasi (river ghats, bazaar, basti lanes) and half western town, loot, outlast smart bots and zombies, and be the last one standing. No accounts, no game engine: plain JavaScript and WebGL2.
+A first-person battle royale you can play fully offline, or with friends over the internet. Parachute onto a small copy of real Kanpur (Kanpur Central, Ghantaghar, Birhana Road, Phool Bagh, Mall Road, Sarsaiya Ghat on the Ganga), loot, outlast smart bots and zombies, and be the last one standing. No accounts, no game engine: plain JavaScript and WebGL2.
 
 - **Web:** https://vaibhav-cmd-byte.github.io/ghat-zero/ (live once Pages is on, see below)
 - **Android:** `GhatZero.apk` in [Releases](https://github.com/Vaibhav-cmd-byte/ghat-zero/releases/latest)
@@ -87,11 +87,25 @@ npm start
 | `www/match.js` | 1v1, 4v4 teams, the 12 places, the match picker, playing alone against bots |
 | `www/bots.js` | Bot bodies, zone, loot, match flow, minimap |
 | `www/game.js` | Player, rifle, zombies, input, sound, HUD |
-| `www/world.js` | Map layout, collision, pathfinding, character models |
+| `www/kanpur.js` | The Kanpur map: real road lines, houses, landmarks, street furniture, animals, its minimap |
+| `www/world.js` | The old map's layout, collision, pathfinding, character models |
 | `www/engine.js` | WebGL2 renderer and generated textures |
 | `www/kit.js`, `www/gun.js` | Baked map pieces and rifle model |
 
 Every push to `main` builds a new APK and redeploys the website.
+
+## The Kanpur map
+
+`www/kanpur.js` builds the whole city at start and hands the rest of the game the same lists the old map did (wall boxes, walking grid, cover, loot), so bots, bullets and matches did not have to change.
+
+- **Real roads.** Road lines are traced from OpenStreetMap and keep their real bends. 8.8 m of Kanpur is 1 m in the game, turned so that the river bank runs straight. Kanpur Central to the ghat is about 370 m on foot.
+- **Houses.** Every road gets rows of houses that face it. A house is one plain box; shops, windows and the rooms behind them are drawn by its shader, so most houses cannot be entered. Nine (`Ghar_*`) can.
+- **To change it:** `RD` roads, `GL` galis, `HERO` landmarks and their spots, `BOARDS` signboards, `PLACES` and `HUNT.arenas` (at the end of the file) the match places. Landmark models are simple guesses until they are redone from photos.
+- **Same city on every phone.** The plan uses fixed random numbers and rounds anything browsers disagree on. `KN.sig` is a number made from the finished city. Friends whose numbers differ (an older app, or the old map) are told to update and cannot start a match together. Any change to the layout changes the number, so ship the website and the app together.
+- **Limits.** The match server drops moves south of z -330 (`fair` in `server/src/index.js`), so the playable part ends at the barricades before the rail bridge.
+- **The old map** is still in `www/world.js`: add `?map=old` to the game link.
+
+Map data © OpenStreetMap contributors, ODbL. The credit is shown on the big map and has to stay there.
 
 ## Third-party assets
 
@@ -108,7 +122,7 @@ The signing key in `android-extra` is a throwaway key for direct APK installs. U
 
 ## Houses you can enter
 
-About every third building on the main bazaar street is a 3-storey house (`Ghar_*` in `www/world.js`): front door, stairs to every floor and the roof terrace, cover on each floor, a water tank and a chest-high wall on the roof. Loot can spawn upstairs and on roofs. Bots stay on the ground, so climbing is a real way to hide.
+Nine houses in Kanpur, and about every third building on the old map's bazaar street, are 3-storey houses (`Ghar_*` in `www/world.js`): front door, stairs to every floor and the roof terrace, cover on each floor, a water tank and a chest-high wall on the roof. Loot can spawn upstairs and on roofs. Bots stay on the ground, so climbing is a real way to hide.
 
 ## Crowd and breakable stalls
 
@@ -131,7 +145,7 @@ About every third building on the main bazaar street is a 3-storey house (`Ghar_
 - **1v1**: rounds, first to 5. Both start at opposite ends and swap ends every round. After 32 s the circle closes, so nobody can hide. With three or more friends in the room the winner stays on and the loser goes to the back of the line.
 - **4v4**: first to 30. Friends on the same side play together against bots. Bots fill every empty place and give it up when a friend walks in. No friendly fire. Your side is always blue, theirs always red.
 - **Score**: every phone counts, the longest-standing player's count is the official one (sent twice a second). If that player leaves, the next one carries on with the same score.
-- **Places** (`PLACES`): the first four keep their order, because older versions know them by number. Extra cover for the small places is in `buildArenas()`; it must not use the world's random numbers, or phones would build different cities.
+- **Places** (`PLACES`): Kanpur's ten are in `www/kanpur.js`, the old map's twelve here. The first four of the old ones keep their order, because older versions know them by number. Extra cover for the small places is in `buildArenas()`; it must not use the world's random numbers, or phones would build different cities.
 - **Older versions** in the room: only Free for all in the first four places is offered, and the lobby says who needs the update.
 
 ## Phones, browsers and slow connections
