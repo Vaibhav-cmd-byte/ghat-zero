@@ -16,7 +16,7 @@ const tpK=()=>tpOn()?1-sstep(.15,.6,gun.ads):0;
 // pull the camera behind the right shoulder, short of any wall
 function tpCam(pos,yaw,pit){const k=tpK();if(k<=0)return pos;const f=[-Math.sin(yaw)*Math.cos(pit),Math.sin(pit),-Math.cos(yaw)*Math.cos(pit)],r=[Math.cos(yaw),0,-Math.sin(yaw)];let d=2.4;const at=d=>[pos[0]-f[0]*d+r[0]*.55*d/2.4,pos[1]-f[1]*d+.12,pos[2]-f[2]*d+r[2]*.55*d/2.4];
   while(d>.35){const q=at(d+.25);if(clearLine(pos[0],pos[1],pos[2],q[0],q[1],q[2]))break;d-=.25}const q=at(Math.max(.35,d));return pos.map((v,i)=>mix(v,q[i],k))}
-function meList(){if(tpK()<=.05||!(pl.hp>0||pl.down>0))return[];poseMe(0.016);return[meBody,me]}
+function meList(){if(isRoam())return RM.bodies();if(tpK()<=.05||!(pl.hp>0||pl.down>0))return[];poseMe(0.016);return[meBody,me]}
 
 // ---- Profile: your soldier on a quiet street, slowly turning
 let profSpot=null,profYaw=0,profDrag=null;

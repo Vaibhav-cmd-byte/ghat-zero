@@ -123,7 +123,7 @@ const ksnd={bell(x,z,f=1){const[p,g]=pan(x,z);const k=.09*g*f;for(const[r,a,d]of
 // ---- Ganga Aarti
 function startAarti(){if(KS.aarti||!E.night||isDuel())return;KS.aarti={t:0,dur:64,pr:[]};KS.aartiDone=true;ksnd.conch(0,-12);ksnd.big(0,-12);
   if(A.c){const[p,g]=pan(0,-12);KS.snd.drone=kOsc({fs:[110,110.7,165,220.3],g:.05,a:4,lp:520,pan:p,vib:.3})}
-  if(crowdOn())for(const s of KS.stands){const c=mkCiv({x:s.x,y:s.y,z:s.z});Object.assign(c,{st:'priest',pr:1,keep:1,yaw:0,tm:99});c.pal.set([.86,.42,.08],3);c.pal.set([.9,.86,.78],6);c.pal.set(c.pal.slice(0,3),9);crowd.push(c);KS.aarti.pr.push(c)}
+  if(crowdOn())for(const s of KS.stands){const c=mkCiv({x:s.x,y:s.y,z:s.z});Object.assign(c,{st:'priest',pr:1,keep:1,yaw:0,tm:99});if(meshes.f_kurta){c.mesh=meshes.f_kurta;c.fem=false;c.s=1}c.pal.set([.86,.42,.08],3);c.pal.set([.9,.86,.78],6);c.pal.set(c.pal.slice(0,3),9);crowd.push(c);KS.aarti.pr.push(c)}
   say('Ganga Aarti',isHunt()&&!isNet()?'Bank Aura now for double. The ghat heals you.':'The ghat heals you while the lamps burn.',3.2)}
 function endAarti(silent){const a=KS.aarti;if(!a)return;KS.aarti=null;if(KS.snd.drone){KS.snd.drone.stop();KS.snd.drone=null}for(const c of a.pr)if(crowd.includes(c)){c.keep=0;c.pr=0;if(c.st==='priest')calmNext(c)}if(!silent&&G.state==='play')line('The aarti is over')}
 {const cn=calmNext;calmNext=function(c){if(KS.aarti&&!c.keep&&Math.hypot(c.x,c.z+20)<75&&Math.random()<.65){const x=rnd(-30,30),z=Math.abs(x)<10?rnd(-14,-20):rnd(-14,-30),cc=openCell(x,z,3);if(cc>=0){const p=cellPos(cc);c.st='toAarti';c.spd=rnd(1,1.4);goTo(c,p.x,p.z,false);return}}cn(c)}}
@@ -142,7 +142,7 @@ function startYatra(){if(!crowdOn())return false;let best=null;for(const r of RO
   if(!best)return false;let{L,ux,uz,s}=best,dir=Math.random()<.5?1:-1;if(s-dir*42<4||s-dir*42>L-4)dir=-dir;const s0=clamp(s-dir*42,4,L-4),a=best.r.a;
   const Y=KS.yatra={a,ux:ux*dir,uz:uz*dir,px:-uz*dir,pz:ux*dir,s:0,base:[a[0]+ux*s0,a[1]+uz*s0],len:dir>0?L-s0-4:s0-4,mem:[],t:0,off:0};Y.len=Math.min(Y.len,96);
   for(let i=0;i<12;i++){const[tx,tz]=yatraSlot(Y,i),c=mkCiv({x:tx,y:ground(tx,tz),z:tz});Object.assign(c,{st:'march',keep:1,yi:i,yaw:Math.atan2(Y.ux,Y.uz),torch:E.night&&[0,2,9,11].includes(i),drum:i===1||i===4});if(i<6){c.pal.set([.92,.82,.25],3)}crowd.push(c);Y.mem.push(c)}
-  const C=KS.cart;C.hide=false;say('Shobha Yatra','A procession is coming down the road. Do not shoot the crowd.',3);return true}
+  const C=KS.cart;C.hide=false;say('Shobha Yatra',isRoam()?'A procession is coming down the road. Go slow.':'A procession is coming down the road. Do not shoot the crowd.',3);return true}
 function yatraSlot(Y,i){const row=Math.floor(i/3),col=i%3-1,s=Y.s-row*1.35-(row>=2?2.6:0),x=Y.base[0]+Y.ux*s+Y.px*(col*1.15+Y.off),z=Y.base[1]+Y.uz*s+Y.pz*(col*1.15+Y.off);return[x,z]}
 function kashiMarch(c,dt){const Y=KS.yatra;if(!Y){c.keep=0;c.st='idle';c.tm=rnd(1,3);return}const[tx,tz]=yatraSlot(Y,c.yi),d=Math.hypot(tx-c.x,tz-c.z);steer(c,tx,tz,d>1.6?2:d<.2?0:1.2,dt)}
 function endYatra(){const Y=KS.yatra;KS.yatra=null;if(KS.cart)KS.cart.hide=true;if(!Y)return;for(const c of Y.mem)if(crowd.includes(c)){c.keep=0;if(c.st==='march'){c.st='idle';c.tm=rnd(.5,2)}}}

@@ -1,0 +1,14 @@
+// Sculpts the people of the city once with folk.js inside the game's own page and saves them as www/folk.bin, so phones skip that work.
+// Run again after changing folk.js:  node tools/folk/bake.js   (needs playwright; set CHROME to a Chrome or Chromium binary if needed)
+const http=require('http'),fs=require('fs'),path=require('path'),zlib=require('zlib');let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
+const root=path.join(__dirname,'../../www'),TYPE={'.js':'text/javascript','.html':'text/html','.css':'text/css'};
+(async()=>{const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=path.join(root,u==='/'?'index.html':u);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':TYPE[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(0);
+const b=await pw.chromium.launch({executablePath:process.env.CHROME||(fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage();await p.goto(`http://127.0.0.1:${srv.address().port}/`);await p.waitForFunction(()=>document.body.classList.contains('ready'),null,{timeout:240000});await p.addScriptTag({path:path.join(__dirname,'folk.js')});
+// positions as tenths of a millimetre, everything as separate planes of differences: that packs three times better than whole vertices
+const s=await p.evaluate(()=>{window.HOLD=true;const out=[],head=[0x4b4c4f46,FOLK.length*2];for(const k of FOLK)for(const L of[1,2]){const m=folkMesh(k,L),n=m.v.length/28,V=new Uint8Array(m.v),C=new Uint8Array(m.c),D=new DataView(V.buffer),I=m.i;if(n>32000)throw Error(k+' has too many corners');head.push(n,I.length);
+  for(let a=0;a<3;a++){const P=new Int16Array(n);let q=0;for(let i=0;i<n;i++){const x=Math.round(D.getFloat32(i*28+a*4,true)*1e4);P[i]=x-q;q=x}out.push(new Uint8Array(P.buffer))}
+  for(let a=12;a<15;a++){const P=new Uint8Array(n);let q=0;for(let i=0;i<n;i++){const x=V[i*28+a];P[i]=x-q;q=x}out.push(P)}for(let a=16;a<24;a++){const P=new Uint8Array(n);for(let i=0;i<n;i++)P[i]=V[i*28+a];out.push(P)}for(let a=0;a<6;a++){const P=new Uint8Array(n);for(let i=0;i<n;i++)P[i]=C[i*8+a];out.push(P)}
+  const J=new Int16Array(I.length);let q=0;for(let i=0;i<I.length;i++){J[i]=I[i]-q;q=I[i]}out.push(new Uint8Array(J.buffer))}
+  const all=[new Uint8Array(new Uint32Array(head).buffer),...out];let o='';for(const a of all)for(let i=0;i<a.length;i+=30000)o+=String.fromCharCode(...a.subarray(i,i+30000));return btoa(o)});
+fs.writeFileSync(root+'/folk.bin',zlib.gzipSync(Buffer.from(s,'base64'),{level:9}));console.log('folk.bin',fs.statSync(root+'/folk.bin').size);await b.close();process.exit()})().catch(e=>{console.error(e);process.exit(1)});

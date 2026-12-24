@@ -22,7 +22,14 @@ function crowdSetup(){if(exits)return;exits=[];const add=(x,z,k)=>{const c=openC
   for(const i of E.inst)if(/^Ghar_/.test(i.name)){const c=Math.cos(i.yaw),s=Math.sin(i.yaw),b=4.2-1.4;exits.push({x:i.x+b*s,z:i.z+b*c,k:'house'})}
   for(const g of[-66,-31,3,34,68])add(g,-102,'gali');for(const s of[-1,1]){add(s*138,-74,'road');add(s*138,-46,'ghat');add(s*120,-100,'road')}
   spots=[];for(const it of W.brk)if(/Veg_Cart|Chai_Stall|Matka|Chhatri/.test(it.name))spots.push({x:it.x,z:it.z,k:'shop',it});for(const it of W.brk)if(/Wooden_Bench|Chowki/.test(it.name))spots.push({x:it.x,z:it.z,k:'sit',it})}
-function mkCiv(p){const o=OUT[Math.floor(rnd(3))],look=CIV_LOOKS[Math.floor(rnd(3))];return{civ:1,x:p.x,y:p.y,z:p.z,yaw:rnd(-3,3),vx:0,vz:0,ph:rnd(6),t:rnd(9),hp:1,mesh:meshes[look],s:rnd(.94,1.04),bones:new Float32Array(204),J:null,
+// ordinary people: [body, how common, tops, bottoms]
+const FOLKS=[['f_man',9,[[.50,.62,.72],[.72,.70,.66],[.16,.26,.42],[.55,.20,.16],[.24,.36,.28],[.62,.52,.34],[.35,.30,.42],[.70,.56,.60]],[[.16,.15,.15],[.09,.12,.20],[.28,.24,.19],[.38,.35,.30]]],
+ ['f_kurta',5,[[.74,.70,.62],[.80,.78,.74],[.62,.44,.18],[.44,.54,.62],[.56,.22,.14],[.40,.46,.30]],[[.78,.76,.72],[.74,.71,.64]]],
+ ['f_saree',4,[[.62,.07,.16],[.72,.36,.06],[.07,.34,.30],[.42,.09,.38],[.10,.20,.48],[.66,.50,.14]],[[.80,.52,.10],[.55,.08,.12],[.12,.30,.18],[.74,.66,.50]]],
+ ['f_suit',4,[[.08,.40,.42],[.66,.20,.36],[.70,.58,.24],[.24,.22,.50],[.20,.44,.22],[.74,.70,.64]],[[.80,.42,.12],[.78,.74,.66],[.50,.10,.22],[.12,.14,.30]]]],SKINC=[[.40,.27,.19],[.34,.22,.15],[.30,.19,.125],[.46,.32,.225],[.25,.155,.10]],HAIRC=[[.035,.028,.025],[.05,.035,.03],[.028,.024,.024]];
+function mkFolk(p){let r=rnd(22),f=FOLKS[0];for(const q of FOLKS)if((r-=q[1])<0){f=q;break}const c=mkCiv0(p);c.mesh=meshes[f[0]];c.fem=/saree|suit/.test(f[0]);c.s=c.fem?rnd(.86,.93):rnd(.95,1.03);c.pal=new Float32Array([...pick(SKINC),...pick(f[2]),...pick(f[3]),...pick(HAIRC)]);c.seed=new Float32Array([rnd(),rnd(),.4,0]);if(f[0]==='f_saree'){c.run=rnd(3.2,4.2);c.spd=rnd(.9,1.25)}return c}
+const mkCiv=p=>meshes.f_man?mkFolk(p):mkCiv0(p);
+function mkCiv0(p){const o=OUT[Math.floor(rnd(3))],look=CIV_LOOKS[Math.floor(rnd(3))];return{civ:1,x:p.x,y:p.y,z:p.z,yaw:rnd(-3,3),vx:0,vz:0,ph:rnd(6),t:rnd(9),hp:1,mesh:meshes[look],s:rnd(.94,1.04),bones:new Float32Array(204),J:null,
   pal:new Float32Array([...pick([[.30,.19,.125],[.38,.255,.18],[.21,.13,.085],[.44,.31,.235]]),...pick(o[1]),...pick(o[2]),...pick(o[3])]),seed:new Float32Array([rnd(),rnd(),.75,.10]),
   k:'walk',arm:.2,atk:0,st:'idle',lean:0,sp:1.4,fall:1,hx:0,hz:0,dead:0,tm:rnd(1,4),path:null,cr:0,sit:0,cover:0,hy:0,lane:rnd(-.45,.45),spd:rnd(1.1,1.6),run:rnd(4.6,6.4),brave:Math.random(),src:null,stk:0,helped:false,slot:null}}
 function spawnPoint(far){const fw=camF?[camF.fwd[0],camF.fwd[2]]:[0,-1];for(let i=0;i<30;i++){const sp=spots&&spots.length&&Math.random()<.45?spots[Math.floor(rnd(spots.length))]:null,a=rnd(6.283),r=far?rnd(24,40):rnd(8,36);let x=pl.x+Math.cos(a)*r,z=pl.z+Math.sin(a)*r;if(sp&&Math.hypot(sp.x-pl.x,sp.z-pl.z)<45&&(!far||Math.hypot(sp.x-pl.x,sp.z-pl.z)>22)){x=sp.x+rnd(-4,4);z=sp.z+rnd(-4,4)}if(!openNear(x,z))continue;const c=cellPos(cell(x,z)),y=ground(c.x,c.z);if(Math.abs(y-pl.y)>3&&pl.y<4)continue;
@@ -34,7 +41,7 @@ function calmNext(c){c.cr=0;c.cover=0;const r=Math.random(),near=(k,R)=>{let b=n
   if(r<.62&&c.z>-40&&c.z<-6){c.st='squat';c.tm=rnd(8,20);return}
   for(let i=0;i<8;i++){const a=rnd(6.283),d=rnd(6,18);let x=c.x+Math.cos(a)*d,z=c.z+Math.sin(a)*d;if(Math.hypot(x-pl.x,z-pl.z)>45){x=(x+pl.x)/2;z=(z+pl.z)/2}if(openNear(x,z)){c.st='walk';goTo(c,x,z);return}}c.st='idle';c.tm=rnd(2,5)}
 // someone heard it: freeze, duck, then run or hide, each in their own time
-function crowdPanic(x,z,kind='shot',local=true){if(!crowd.length&&!crowdOn())return;const R=kind==='boom'?95:kind==='step'?9:75,was=calmT>4;calmT=0;
+function crowdPanic(x,z,kind='shot',local=true){if(isRoam()){RM.scatter(x,z);return}if(!crowd.length&&!crowdOn())return;const R=kind==='boom'?95:kind==='step'?9:75,was=calmT>4;calmT=0;
   if(local&&isNet()&&was&&E.time-panicSent>3){panicSent=E.time;netAll({k:'panic',x:Math.round(x),z:Math.round(z)})}
   for(const c of crowd){if(c.st==='safe'||c.st==='down')continue;const d=Math.hypot(c.x-x,c.z-z);if(d>R)continue;
     if(['flee','hide'].includes(c.st)){if(d<14&&Math.random()<.5){c.src=[x,z];if(c.st==='flee'){c.path=null;c.st='duck';c.tm=rnd(.1,.4)}}continue}
@@ -55,7 +62,7 @@ function steer(c,tx,tz,sp,dt){let dx=tx-c.x,dz=tz-c.z,L=Math.hypot(dx,dz)||1;dx/
 function followPath(c,sp,dt){if(!c.path||!c.path.length)return true;while(c.path.length>1&&Math.hypot(c.path[0].x-c.x,c.path[0].z-c.z)<.9)c.path.shift();const q=c.path[0],L=steer(c,q.x,q.z,sp,dt);if(c.path.length===1&&L<.6){c.path=null;return true}return false}
 function crowdTick(dt){calmT+=dt;if(!crowdOn()){if(crowd.length&&G.state!=='play')crowd=[];return}crowdSetup();
   // keep about 22 people around you; refill out of sight, recycle the far ones
-  const live=crowd.filter(c=>c.st!=='safe');if(calmT>20&&live.length<(isNet()?E.lite?6:10:E.lite?12:CROWD_N)&&!pl.air&&Math.random()<dt*3){const p=spawnPoint(crowd.length>0);if(p){const c=mkCiv(p);crowd.push(c);calmNext(c)}}
+  const live=crowd.filter(c=>c.st!=='safe');if(calmT>20&&live.length<(isNet()?E.lite?6:10:E.lite?12:isRoam()?26:CROWD_N)&&!pl.air&&Math.random()<dt*3){const p=spawnPoint(crowd.length>0);if(p){const c=mkCiv(p);crowd.push(c);calmNext(c)}}
   if(calmT>20)crowd=crowd.filter(c=>c.keep?c.st!=='safe':!(c.st==='safe'||(c.st!=='down'&&Math.hypot(c.x-pl.x,c.z-pl.z)>70)));
   for(let n=0;n<3&&crowdQ.length;n++){const[c,x,z,run]=crowdQ.shift();if(!crowd.includes(c))continue;const p=findPath(c.x,c.z,x,z,run?9000:5000);c.path=p&&p.length?p:null;if(!c.path){if(run)c.exitTry=(c.exitTry||0)+1;else{c.st='idle';c.tm=rnd(1,3)}}}
   for(const c of crowd){c.t+=dt;const ox=c.x,oz=c.z;c.tm-=dt;

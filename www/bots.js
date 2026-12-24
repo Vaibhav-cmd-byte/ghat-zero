@@ -2,7 +2,7 @@
 'use strict';
 const $=i=>document.getElementById(i),TOUCH=matchMedia('(pointer:coarse)').matches||/[?&]touch/.test(location.search);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('ghat-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('ghat-'+k,JSON.stringify(v))}catch{}}};
-const MODE={easy:{name:'Easy',n:5,ai:'easy',z:8,dmg:4.5,zg:1.35,zs:.82,wait:80,hp:75,res:120,meds:3},medium:{name:'Medium',n:10,ai:'medium',z:16,dmg:6.5,zg:1.45,zs:.95,wait:65,hp:100,res:90,meds:2},hard:{name:'Hard',n:15,ai:'hard',z:20,dmg:9.5,zg:1.6,zs:1.05,wait:55,hp:100,res:60,meds:1},waves:{name:'Zombie waves',n:0}};
+const MODE={easy:{name:'Easy',n:5,ai:'easy',z:8,dmg:4.5,zg:1.35,zs:.82,wait:80,hp:75,res:120,meds:3},medium:{name:'Medium',n:10,ai:'medium',z:16,dmg:6.5,zg:1.45,zs:.95,wait:65,hp:100,res:90,meds:2},hard:{name:'Hard',n:15,ai:'hard',z:20,dmg:9.5,zg:1.6,zs:1.05,wait:55,hp:100,res:60,meds:1},waves:{name:'Zombie waves',n:0},roam:{name:'Free Roam',n:0}};
 const NAMES=['Arjun','Jake','Kabir','Logan','Meera','Wyatt','Rohan','Scarlett','Vikram','Dallas','Ishaan','Hunter','Tara','Cole','Bheem','Austin','Zoya','Ranger','Dev','Maverick'];
 // boxes on the map at the start, how many of them lie in the open, ammo per box, and what a kill drops
 const LOOT={easy:{ammo:34,med:16,armor:6,open:.6,per:60,start:4,kill:{ammo:1,med:.7,armor:.4},zom:.45,low:1},medium:{ammo:22,med:10,armor:5,open:.3,per:45,start:2,kill:{ammo:1,med:.45,armor:.3},zom:.25,low:.8},hard:{ammo:11,med:5,armor:3,open:0,per:30,start:0,kill:{ammo:.75,med:.2,armor:.15},zom:.08,low:.35},waves:{per:60,zom:.17,low:1}};
@@ -15,7 +15,7 @@ function scatterLoot(L,a){const H=W.hide.slice().sort(()=>Math.random()-.5),out=
 let bots=[],pathTok=0,shots=[],kid=0;
 const you={id:'you',name:'You',pos:{x:0,y:0,z:0},vel:{x:0,z:0},yaw:0,stance:'stand',hp:100,maxHp:100,firing:false,camo:0};
 const zone={on:false,x:0,z:-150,radius:215,next:null,shrinkStartsIn:60,shrinkDuration:40,dps:1};
-const BR=()=>G.mode&&G.mode!=='waves';
+const BR=()=>G.mode&&G.mode!=='waves'&&G.mode!=='roam';
 const grassAt=p=>{let m=0;for(const g of W.grass){const d=Math.hypot(g.x-p.x,g.z-p.z);if(d<g.r&&g.v>m)m=g.v}return m};
 const alive=()=>bots.reduce((n,b)=>n+(b.dead?0:1),0)+(G.state==='play'?1:0);
 
@@ -111,7 +111,7 @@ function zoneTick(dt){const z=zone;if(!z.on)return;z.shrinkStartsIn-=dt;if(z.shr
   if(G.state==='play'&&!gone()){const out=Math.hypot(pl.x-z.x,pl.z-z.z)>z.radius;pl.out=out;if(out){pl.zt=(pl.zt||0)+dt;pl.hp-=z.dps*dt;pl.since=0;if(pl.zt>.9){pl.zt=0;snd.hurt();pl.hurt=Math.min(1,pl.hurt+.3);hudK=''}if(pl.hp<=0){pl.hp=0;pl.killer='the zone';over()}}}}
 
 // ---- match
-function clearMatch(){you.team=undefined;bots=[];zs=[];parts=[];shells=[];tracers=[];shots=[];E.dec.n=0;decN=0;for(const c of W.pool)c.hide=true;for(const g of W.gas){g.hide=false;g.b.off=false;g.hp=45}brkReset();crowdReset();pl.dirs=[]}
+function clearMatch(){RM.stop();you.team=undefined;bots=[];zs=[];parts=[];shells=[];tracers=[];shots=[];E.dec.n=0;decN=0;for(const c of W.pool)c.hide=true;for(const g of W.gas){g.hide=false;g.b.off=false;g.hp=45}brkReset();crowdReset();pl.dirs=[]}
 function spread(n,min,pts=[]){const o=[];for(let t=0;o.length<n&&t<9000;t++){const x=rnd(-138,138),z=rnd(-282,-44),c=cell(x,z);if(W.block[c]||W.dead[c])continue;const m=min*(1-t/9000);if([...o,...pts].every(p=>Math.hypot(p.x-x,p.z-z)>m))o.push(cellPos(c))}return o}
 function startMatch(mode){const M=MODE[mode];G.mode=mode;G.nm=Math.floor(rnd(20));clearMatch();view.me=null;
   Object.assign(G,{state:'play',wave:0,score:0,kills:0,heads:0,shots:0,hits:0,total:M.n,place:0,won:false});const a=spread(1,0)[0];

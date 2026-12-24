@@ -7,12 +7,33 @@ A first-person battle royale you can play fully offline, or with friends over th
 
 | Mode | Players | Zombies |
 |---|---|---|
+| Free Roam | just you | none, and no guns |
 | Easy | 5 | 8 |
 | Medium | 10 | 16 |
 | Hard | 15 | 20 |
 | Waves | just you | endless |
 | Friends | 2 to 6 real players | none |
 
+
+## Free Roam
+
+Kanpur with no fighting: walk, ride a bike, drive a car or take the metro. You start at Kanpur Central, and an arrow and an orange line on the map lead to the next place (Bada Chauraha first). Tap the arrow or the map to pick another of the 11 places. Arriving pays a little, less if you were a nuisance on the way.
+
+- **Vehicles.** Walk up to a bike, car or auto and take it. The three bikes and the car at each metro station are free. Any other parked one is theft if somebody sees you, and pulling a driver out always is.
+- **Traffic** keeps left, goes round the roundabouts clockwise, stops for people and honks when you block it.
+- **Police.** Pushing people, hitting them, crashing into vehicles, breaking stalls, driving on the footpath and stealing all count, each with its own weight (`LAW`). Up to 5 stars: first policemen on foot, then jeeps. Get out of sight and the stars go after a while. Caught means a challan of 100 rupees a star and a fresh start outside the nearest police post.
+- **Phone:** left thumb walks or steers, right thumb looks, buttons for GO, BRAKE, Horn, Exit and Push. **PC:** WASD, E take or leave, Space handbrake, H horn, F or the left mouse button push, N next place, V view, M map.
+- It is for one player. Nothing of it runs in the other modes.
+
+`www/roam.js`: `VT` vehicles and how they drive, `LAW` what counts how much, `DEST` the places, `RM.lanes` the lanes the traffic follows.
+
+## The metro
+
+Three stations, as on the real Kanpur Metro: Kanpur Central, Nayaganj, Bada Chauraha. In every mode you can walk down the stairs, wait for a train, step in, and walk up somewhere else. Kanpur Central to Bada Chauraha takes about 40 seconds with the stop at Nayaganj, and a train comes every 24 seconds in each direction.
+
+- Trains follow the clock and nothing else (`MT.train` in `www/kanpur.js`), so in a Friends room everybody sees the same train and can ride it together.
+- Nobody can see or shoot through the road. Rivals stay on the street; in Waves the infected come down the stairs.
+- The station fronts, tunnels and trains are own models, not copies of the real ones.
 
 ## Aura Hunt (the main mode)
 
@@ -88,6 +109,7 @@ npm start
 | `www/bots.js` | Bot bodies, zone, loot, match flow, minimap |
 | `www/game.js` | Player, rifle, zombies, input, sound, HUD |
 | `www/kanpur.js` | The Kanpur map: real road lines, houses, landmarks, street furniture, animals, its minimap |
+| `www/roam.js` | Free Roam: vehicles, traffic, police, places to go, its buttons and sounds |
 | `www/world.js` | The old map's layout, collision, pathfinding, character models |
 | `www/engine.js` | WebGL2 renderer and generated textures |
 | `www/kit.js`, `www/gun.js` | Baked map pieces and rifle model |
@@ -100,7 +122,7 @@ Every push to `main` builds a new APK and redeploys the website.
 
 - **Real roads.** Road lines are traced from OpenStreetMap and keep their real bends. 8.8 m of Kanpur is 1 m in the game, turned so that the river bank runs straight. Kanpur Central to the ghat is about 370 m on foot.
 - **Houses.** Every road gets rows of houses that face it. A house is one plain box; shops, windows and the rooms behind them are drawn by its shader, so most houses cannot be entered. Nine (`Ghar_*`) can.
-- **To change it:** `RD` roads, `GL` galis, `HERO` landmarks and their spots, `BOARDS` signboards, `PLACES` and `HUNT.arenas` (at the end of the file) the match places. Landmark models are simple guesses until they are redone from photos.
+- **To change it:** `RD` roads, `GL` galis, `HERO` landmarks and their spots, `BOARDS` signboards, `PLACES` and `HUNT.arenas` (at the end of the file) the match places. The mall at Bada Chauraha is built from photos: the round glass front you see from far down Mall Road. Its name (The Square) and its shops are made up. The other landmarks are simple guesses until they are redone from photos.
 - **Same city on every phone.** The plan uses fixed random numbers and rounds anything browsers disagree on. `KN.sig` is a number made from the finished city. Friends whose numbers differ (an older app, or the old map) are told to update and cannot start a match together. Any change to the layout changes the number, so ship the website and the app together.
 - **Limits.** The match server drops moves south of z -330 (`fair` in `server/src/index.js`), so the playable part ends at the barricades before the rail bridge.
 - **The old map** is still in `www/world.js`: add `?map=old` to the game link.
@@ -133,6 +155,10 @@ Nine houses in Kanpur, and about every third building on the old map's bazaar st
 `Auto` picks **Lite** on every iPhone and iPad, on phones that report 3 GB of memory or less, and on any phone where the page was killed while starting. Lite uses `#ifdef LITE` shaders (4 lights, one shadow tap, no normal maps), 256 px textures (`www/tex/lite-*.jpg`), smaller shadow maps and render size, a smaller crowd, and compiles its shaders one at a time. If it still crashes or runs slowly it goes lighter by itself. Lite is fixed at start, so switching to or from it reloads the page.
 
 `www/bodies.bin` holds the character bodies and gloves, sculpted ahead of time by `node tools/bodies/bake.js`. Run it again after changing `bodyMesh`, `handMesh` or `netMesh` in `www/world.js`.
+
+## People
+
+`www/folk.bin` holds the city's people: man, kurta, saree, suit, policeman and the Free Roam player. They are sculpted by `tools/folk/folk.js`. After a change there run `node tools/folk/bake.js` (needs Playwright and Chrome).
 
 ## Bots in Friends rooms
 
