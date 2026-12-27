@@ -603,7 +603,7 @@ void main(){
 #endif
  vec3 c=shade(a,ro,0.,n,vW,ao,0.);
  if(gl>.5){vec3 r=reflect(v,vN);float f=.05+.6*pow(clamp(1.-dot(vN,-v),0.,1.),4.);e=mix(e,skyCol(vec3(r.x,abs(r.y),r.z)),f*.7);}
- o=vec4(min(fogIt(c+e,vW),vec3(40.)),1.);}`];
+ o=vec4(min(fogIt(c+e,vW),vec3(40.)),mask(c,e));}`];
 S.kbd=[KBV+`void main(){vec3 l;gl_Position=uVP*vec4(kpos(l),1.);}`,`void main(){}`];
 // balconies, awnings, AC boxes, boards, lane paint: one box, many copies
 const KPV=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 q0;layout(location=3)in vec4 q1;layout(location=4)in vec4 q2;layout(location=5)in vec2 q3;uniform mat4 uVP;
@@ -619,7 +619,7 @@ void main(){vec2 qx=dFdx(vP.xy),qy=dFdy(vP.xy);vec3 n=vN,a=vC.rgb,e=vec3(0.);a*=
  if(k==6.&&abs(vLN.z)>.5){vec2 q=vec2(.5+vP.x*sign(vLN.z),vP.y);float sg=sign(vLN.z);vec3 t=board(uKS,vC.a,q,vec2(sg*qx.x,qx.y),vec2(sg*qy.x,qy.y));a=t*.85;e=t*uNt*.55;ro=.45;}
  if(k==7.){a*=.55+.6*texture(uTB,vec3(vW.xz*.6,13.)).r;ro=.8;}
  if(k==8.){a=mix(vec3(.62,.42,.02),vec3(.02),step(.5,fract((vP.x*vK.y+vP.y*vK.z)*2.2)));ro=.5;}
- vec3 c=shade(a,ro,0.,n,vW,1.,k==3.?.35:0.);o=vec4(fogIt(c+e,vW),1.);}`];
+ vec3 c=shade(a,ro,0.,n,vW,1.,k==3.?.35:0.);o=vec4(fogIt(c+e,vW),mask(c,e));}`];
 S.kpd=[KPV+`void main(){vec3 l;gl_Position=uVP*vec4(kpos(l),1.);}`,`void main(){}`];
 // everything with a shape: animals, vehicles, train, landmarks. Legs and tails move on the graphics chip
 const KMV=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec3 aC;layout(location=3)in vec2 aM;layout(location=4)in vec4 i0;layout(location=5)in vec4 i1;layout(location=6)in vec4 i2;layout(location=7)in vec4 i3;
@@ -640,7 +640,7 @@ S.km=[KMV+`out vec3 vW,vN,vC;flat out float vS;void main(){vW=kpos(vN);float sl=
 LIT+`in vec3 vW,vN,vC;flat in float vS;uniform sampler2DArray uTA,uTB;uniform float uRo,uKT;out vec4 o;
 void main(){vec3 n=normalize(vN),v=normalize(uCam-vW),a=vC,e=vec3(0.);if(dot(n,v)<0.)n=-n;float ro=uRo;if(vS>5.5){float b=step(.5,fract(uKT*1.6+(vS>6.5?.5:0.)))*step(.3,fract(uKT*9.));e=vC*vC*(.25+5.*b);a=vC*.4;}else if(vS>4.5){a=vC*.35;ro=.08;}else if(vS>3.5){e=vC*mix(.10,1.7,uNt);a*=a*.7;}
  else if(uRo>.84){vec3 w=abs(n);vec2 q=(w.y>.6?vW.xz:w.x>w.z?vW.zy:vW.xy)*.5;vec4 t=texture(uTA,vec3(q,1.));t.rgb*=t.rgb;vec3 mc=texture(uTB,vec3(vW.xz*.045+vW.y*.031,13.)).rgb;a*=mix(1.,(t.r*.5+t.g*.35+t.b*.15)*4.,.42)*(.74+.5*mc.r)*(.65+.35*smoothstep(-.05,.9,vW.y));}
- vec3 c=shade(a,ro,0.,n,vW,1.,0.);o=vec4(fogIt(c+e,vW),1.);}`];
+ vec3 c=shade(a,ro,0.,n,vW,1.,0.);o=vec4(fogIt(c+e,vW),mask(c,e));}`];
 S.kmd=[KMV+`void main(){vec3 n;gl_Position=uVP*vec4(kpos(n),1.);}`,`void main(){}`];
 // the ground: one flat sheet. A small picture says how far every spot is from the edge of the road
 S.kg=[`layout(location=0)in vec2 aQ;uniform mat4 uVP;out vec3 vP;void main(){vP=vec3(aQ.x,0.,aQ.y);gl_Position=uVP*vec4(vP,1.);}`,
@@ -662,7 +662,7 @@ void main(){vec4 m=texture(uKG,(vP.xz+vec2(184.,352.))/368.);float d=m.r,park=sm
  N=bump(N,vP,uv,(b.xy*2.-1.)*(1.-w*.8));
 #endif
  vec3 c=shade(al,ro,0.,N,vP,b.a,0.);c+=al*vec3(1.5,.86,.40)*uNt*(1.-park)*(1.-gali)*.55*smoothstep(-4.,2.3,d)*smoothstep(3.6,2.6,d);
- o=vec4(fogIt(c,vP),1.);}`];
+ o=vec4(fogIt(c,vP),mask(c,vec3(0.)));}`];
 S.kl=[`layout(location=0)in vec3 aP;uniform mat4 uVP;out vec3 vP;void main(){vP=aP;gl_Position=uVP*vec4(aP,1.);}`,SKY+`in vec3 vP;out vec4 o;void main(){o=vec4(fogIt(vec3(.018),vP),1.);}`];
 // ---- the mall, the station houses, and everything below the road
 UNIT.uKM=14;
@@ -710,7 +710,7 @@ void main(){vec3 n=normalize(vN),v=normalize(uCam-vW),a=vC,e=vec3(0.);if(dot(n,v
  else if(s<17.5){vec3 T=normalize(cross(vec3(0.,1.,0.),normalize(vec3(vN.x,0.,vN.z)))),d=-v,rd=vec3(dot(d,T),d.y,max(dot(d,-n),.05));float id=floor(vU/4.),u=vU-id*4.;vec2 p=vec2(u,vW.y-.3)+rd.xy*(1.1/rd.z);float r=h11(id*3.7);vec3 w=mix(vec3(1.05,.74,.36),vec3(.95,.90,.80),r);e=w*(.55+.5*smoothstep(-.4,2.2,p.y));float k=floor(p.x/.55),h=h21(vec2(k,id));vec2 q=vec2(fract(p.x/.55)-.5,p.y);float bd=max(abs(q.x)-.26+.22*max(q.y-1.05,0.),q.y-1.45);if(h>.3&&bd<0.&&q.y>.1)e=mix(SH[int(h*5.99)],vec3(.5),.35)*.55;if(p.y<.1)e=vec3(.28,.20,.12);e*=mix(.42,.95,uNt);a=vec3(0.);ro=.1;}
  else{a=sgn(uKM,vC);e=a*mix(.10,.95,uNt);ro=.45;}
  vec3 c=shade(a,ro,me,n,vW,1.,0.);if(s>4.5&&s<5.5||s>15.5&&s<17.5){vec3 r=reflect(-v,n);c+=skyCol(vec3(r.x,abs(r.y),r.z))*(.10+.7*pow(1.-max(dot(n,v),0.),4.));}
- o=vec4(min(fogIt(c+e,vW),vec3(30.)),1.);}`];
+ o=vec4(min(fogIt(c+e,vW),vec3(30.)),mask(c,e));}`];
 // below the road nothing is lit by the sun: strip lights, polished stone that mirrors them, dark tunnels with a lamp now and then
 S.kq=['#define BEND\n'+KZV+`out vec3 vW,vN,vC,vL,vLN;out float vU;flat out float vS;flat out vec2 vY;flat out vec4 vI;void main(){${KZF}vY=vec2(cos(i0.w),sin(i0.w));vI=vec4(i2.rgb,i1.x);}`,
 SKY+HASH+ATL+`in vec3 vW,vN,vC,vL,vLN;in float vU;flat in float vS;flat in vec2 vY;flat in vec4 vI;uniform sampler2DArray uTB;uniform sampler2D uKM;uniform vec4 uHL;uniform float uKT;out vec4 o;
@@ -1102,7 +1102,7 @@ MT.hook=()=>{const g0=ground;ground=function(x,z){return z>ZM?g0(x,z):MT.lv||MT.
     rf(f);E.sunC=s;E.night=n;E.q.grass=q;E.shC=C;E.vis=v;if(MT.see===2)E.shadowDirty=sd};
   const np=netPose;netPose=function(b,dt){if(b.rx!==undefined){b.x=b.rx;b.z=b.rz}np(b,dt);b.rx=undefined;if(b.y<PF-.6||b.y>PF+1.2||!b.net)return;MT.carry(b)}};
 // what can the eye at p see: 0 only the city, 1 both, 2 only the metro
-MT.eye=p=>{if(!MT.on)return 0;if(p[1]<-3.2)return 2;if(p[1]<-.02)return 1;for(const S of MT.st){const a=p[0]-S.x,b=p[2]-S.z;if(a*a+b*b<900&&p[1]<14)return 1}return 0};
+MT.eye=p=>{if(!MT.on||p[2]>ZM)return 0; /* the steps to the river go down as deep as a station: that is still the city */if(p[1]<-3.2)return 2;if(p[1]<-.02)return 1;for(const S of MT.st){const a=p[0]-S.x,b=p[2]-S.z;if(a*a+b*b<900&&p[1]<14)return 1}return 0};
 
 // ---- bullets: boxes as before, the road only stops them where there is a road, plus the floor, the roof and the train down there
 {const rw=rayWorld;rayWorld=function(o,d,max){if(!MT.on||o[2]>ZM)return rw(o,d,max);let h;if(o[1]>=0){h=rw(o,d,max);if(d[1]>=0||!h&&max<2)return h;const t=-o[1]/d[1];if(t>max||h&&h.t<t-.01||!MT.hole(o[0]+d[0]*t,o[2]+d[2]*t))return h}
@@ -1147,7 +1147,7 @@ const SHORT=['Bada Chauraha','Nayaganj','Kanpur Central'];
 MT.next=T=>{const L=MT.legs;for(let i=1;i<=L.length;i++){const l=L[(T.i+i)%L.length];if(l.S)return{S:l.S}}};
 MT.board=c=>{const n=MT.next(c.T);RM.note(n.S===c.T.S?'Last stop. The train turns back from here':'Next stop: '+n.S.n);MT.said=null};
 MT.eta=(S)=>{let b=1e9;for(let k=0;k<MN;k++){const T=MT.train(k,MT.mt);if(T.S===S)return 0;let w=0;const L=MT.legs;for(let i=0;i<=L.length;i++){const l=L[(T.i+i)%L.length];if(i&&l.S){if(l.S===S)b=Math.min(b,w);break}w+=i?l.T:l.T-T.e;}}return b};
-MT.talk=dt=>{const under=pl.y<-3,w=under?MT.where(pl.x,pl.z):null,R=MT.ride;
+MT.talk=dt=>{const under=pl.y<-3&&pl.z<ZM,w=under?MT.where(pl.x,pl.z):null,R=MT.ride;
   if(R){const T=MT.tr[R.k];if(T.S&&T.e>.3&&MT.said!==T.i){MT.said=T.i;if(T.S!==MT.from){say(T.S.n,'Doors open',1.7);MT.from=T.S}}if(!T.S)MT.said=null}
   else{MT.from=w?w.S:null;if(w&&w.Z>S1+1&&MT.hall!==w.S.i&&G.state==='play'){MT.hall=w.S.i;RM.note('Step in when the doors open. Every train stops at Kanpur Central, Nayaganj and Bada Chauraha.',5)}if(!under)MT.hall=-1;
     if(w&&w.Z>ZG&&G.state==='play'){const e=MT.eta(w.S);if(e>4&&MT.toldE!==w.S.i){MT.toldE=w.S.i;RM.note('Next train in '+Math.ceil(e)+' s')}}else if(!w||w.Z<S1)MT.toldE=-1}
@@ -1179,7 +1179,7 @@ MT.paint=()=>{const z=E.lite?.5:1,c=document.createElement('canvas');c.width=c.h
   x.textAlign='center';x.textBaseline='alphabetic';B.forEach(([h,e,bg,fg],i)=>{const X=i%2*512,Y=352+(i>>1)*96,fit=(t,s,w,q)=>{x.font=`${w} ${s}px ${q}`;while(x.measureText(t).width>474&&s>12)x.font=`${w} ${--s}px ${q}`};x.fillStyle=bg;x.fillRect(X,Y,512,96);x.fillStyle=fg;if(h){fit(h,54,700,N);x.fillText(h,X+256,Y+50);fit(e,33,700,'Mukta,"Noto Sans",system-ui,sans-serif');x.fillText(e,X+256,Y+84)}else{fit(e,66,700,'Teko,Khand,Mukta,sans-serif');x.fillText(e,X+256,Y+69)}});
   const t=K.tex(c);if(K.mt)gl.deleteTexture(K.mt);K.mt=t};
 // on the map: a ring with an M at every station; the line and the trains once you are below
-MT.map=(x,X,Z,w,h,big)=>{if(!MT.on)return;const un=pl.y<-3;if(big||un){x.save();x.lineWidth=big?3:4;x.strokeStyle=un?'#ff7a2a':'#ff7a2a99';x.setLineDash(un?[]:[6,5]);x.beginPath();for(let u=MT.st[0].mid;u<=MT.st[2].mid;u+=4){const a=MT.at(u);u===MT.st[0].mid?x.moveTo(X(a.x),Z(a.z)):x.lineTo(X(a.x),Z(a.z))}x.stroke();x.restore();if(un&&MT.tr)for(const T of MT.tr){const a=MT.at(T.u);x.fillStyle='#fff';x.strokeStyle='#c2410c';x.lineWidth=2;x.beginPath();x.arc(X(a.x),Z(a.z),big?5:6,0,7);x.fill();x.stroke()}}
+MT.map=(x,X,Z,w,h,big)=>{if(!MT.on)return;const un=pl.y<-3&&pl.z<ZM;if(big||un){x.save();x.lineWidth=big?3:4;x.strokeStyle=un?'#ff7a2a':'#ff7a2a99';x.setLineDash(un?[]:[6,5]);x.beginPath();for(let u=MT.st[0].mid;u<=MT.st[2].mid;u+=4){const a=MT.at(u);u===MT.st[0].mid?x.moveTo(X(a.x),Z(a.z)):x.lineTo(X(a.x),Z(a.z))}x.stroke();x.restore();if(un&&MT.tr)for(const T of MT.tr){const a=MT.at(T.u);x.fillStyle='#fff';x.strokeStyle='#c2410c';x.lineWidth=2;x.beginPath();x.arc(X(a.x),Z(a.z),big?5:6,0,7);x.fill();x.stroke()}}
   for(const S of MT.st){const[a,b]=S.w(S.m*2.8,2.1),px=X(a),pz=Z(b),r=big?9:8;if(!big&&(px<-r||pz<-r||px>w+r||pz>h+r))continue;x.fillStyle='#17181b';x.strokeStyle='#ff7a2a';x.lineWidth=3;x.beginPath();x.arc(px,pz,r,0,7);x.fill();x.stroke();x.fillStyle='#fff';x.font=`700 ${r*1.35}px Mukta,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('M',px,pz+1);x.textBaseline='alphabetic';x.textAlign='start'}};
 K.api={Mesh,kind,spot,hyp,meshesOf,SPOT};
 return K})();
